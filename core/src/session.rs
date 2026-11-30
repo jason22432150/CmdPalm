@@ -937,17 +937,17 @@ impl Connection {
         let input = match (op, data.len()) {
             (binary::MOVE, 9) => {
                 let decoded = f32_at(data, 1).zip(f32_at(data, 5));
-                if let Some((dx, dy)) = decoded {
-                    if crate::touchpad_debug::enabled() {
-                        crate::touchpad_debug::record(
-                            "socketDecoded",
-                            serde_json::json!({
-                                "session": self.id,
-                                "dx": dx,
-                                "dy": dy,
-                            }),
-                        );
-                    }
+                if let Some((dx, dy)) = decoded
+                    && crate::touchpad_debug::enabled()
+                {
+                    crate::touchpad_debug::record(
+                        "socketDecoded",
+                        serde_json::json!({
+                            "session": self.id,
+                            "dx": dx,
+                            "dy": dy,
+                        }),
+                    );
                 }
                 decoded.map(|(dx, dy)| Input::Move { dx, dy })
             }

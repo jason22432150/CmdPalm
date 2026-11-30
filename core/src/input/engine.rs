@@ -600,18 +600,18 @@ impl<S: EventSink> Engine<S> {
         // Interrupts change the moment Pause is pressed or a device leaves,
         // while the matching command can wait behind a long queue of deck steps.
         if input != Input::ReleaseAll && (self.paused || self.interrupts.should_stop(session)) {
-            if let Input::Move { dx, dy } = &input {
-                if crate::touchpad_debug::enabled() {
-                    crate::touchpad_debug::record(
-                        "engineDropped",
-                        serde_json::json!({
-                            "session": session,
-                            "dx": dx,
-                            "dy": dy,
-                            "reason": if self.paused { "paused" } else { "sessionStopped" },
-                        }),
-                    );
-                }
+            if let Input::Move { dx, dy } = &input
+                && crate::touchpad_debug::enabled()
+            {
+                crate::touchpad_debug::record(
+                    "engineDropped",
+                    serde_json::json!({
+                        "session": session,
+                        "dx": dx,
+                        "dy": dy,
+                        "reason": if self.paused { "paused" } else { "sessionStopped" },
+                    }),
+                );
             }
             return;
         }
@@ -622,17 +622,17 @@ impl<S: EventSink> Engine<S> {
             self.post_move(dx, dy);
         }
         if !matches!(input, Input::ReleaseAll | Input::Touch) && !self.sink.can_post() {
-            if let Input::Move { dx, dy } = &input {
-                if crate::touchpad_debug::enabled() {
-                    crate::touchpad_debug::record(
-                        "accessibilityDenied",
-                        serde_json::json!({
-                            "session": session,
-                            "dx": dx,
-                            "dy": dy,
-                        }),
-                    );
-                }
+            if let Input::Move { dx, dy } = &input
+                && crate::touchpad_debug::enabled()
+            {
+                crate::touchpad_debug::record(
+                    "accessibilityDenied",
+                    serde_json::json!({
+                        "session": session,
+                        "dx": dx,
+                        "dy": dy,
+                    }),
+                );
             }
             self.notice(Notice::NoPermission(session), now);
         }
