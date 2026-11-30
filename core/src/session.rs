@@ -231,7 +231,7 @@ pub(crate) async fn run<S>(
                     secure,
                     remembered: authorized.remembered,
                     display_allowed,
-                }
+                },
                 key: key.clone(),
                 tx,
             },
@@ -950,7 +950,7 @@ impl Connection {
                     }
                 }
                 decoded.map(|(dx, dy)| Input::Move { dx, dy })
-            },
+            }
             (binary::SCROLL, 10) => {
                 f32_at(data, 2).zip(f32_at(data, 6)).map(|(dx, dy)| Input::Scroll { phase: data[1], dx, dy })
             }
