@@ -11,11 +11,11 @@ use std::time::{Duration, Instant};
 use tokio::sync::{mpsc, oneshot, watch};
 
 use crate::api::{
-    ApprovalRequest, ConnectedDevice, HostConfig, HostDelegate, HostError, HostEvent, LinkHost, PairingInfo,
-    VoiceUpdate,
+    ApprovalRequest, ConnectedDevice, DeckSummary, HostConfig, HostDelegate, HostError, HostEvent, LinkHost,
+    PairingInfo, VoiceUpdate,
 };
 use crate::auth::{self, Pairing, TrustStore, TrustedDevice};
-use crate::deck::Deck;
+use crate::deck::{Deck, MAX_DECK_FILE_BYTES};
 use crate::input::{Command, InputEngine, Interrupts, LayoutMap, Notice, SessionId, Tuning};
 use crate::prefs::{DeviceSettings, SavedSettings, SettingsError};
 use crate::protocol::{Features, KeyboardLayout, NoticeLevel, ServerMessage, VolumeState};
@@ -23,12 +23,13 @@ use crate::{server, store, tls};
 
 /// The saved deck, if it can be used. One that parses but isn't valid, say
 /// from a newer version, is kept aside so the next save can't overwrite it.
-fn load_deck(path: &Path) -> Option<Deck> {
+pub(crate) fn load_deck(path: &Path) -> Option<Deck> {
     let deck = store::load::<Deck>(path)?;
     match deck.validate() {
         Ok(()) => Some(deck),
-        Err(err) => {
-            tracing::error!(%err, "ignoring a saved deck that isn't valid");
+        Err(_) => {
+            // The reason can quote page and button names.
+            tracing::error!(version = deck.version, "ignoring a saved deck that isn't valid");
             store::quarantine(path);
             None
         }
@@ -476,27 +477,26 @@ impl CoreHost {
         }
     }
 
-    fn close_device(&self, device_id: &str, reason: &str) {
-        let ids: Vec<_> = self
-            .shared
-            .state()
-            .sessions
-            .values()
-            .filter(|s| s.info.device_id == device_id)
-            .map(|s| s.info.session)
-            .collect();
-        for id in ids {
-            self.shared.displays.forget(&self.shared, id);
+    /// Tells every session what it can do now, after a setting or permission changed.
+    fn send_features(&self) {
+        let sessions: Vec<_> = self.shared.state().sessions.values().map(|s| (s.tx.clone(), s.info.secure)).collect();
+        for (tx, secure) in sessions {
+            let features = self.shared.features(secure);
+            let _ = tx.send(Outgoing::Message(ServerMessage::Features { features }));
         }
+    }
+
+    fn close_device(&self, device_id: &str, reason: &str) {
         let sessions: Vec<_> = self
             .shared
             .state()
             .sessions
             .values()
             .filter(|s| s.info.device_id == device_id)
-            .map(|s| s.tx.clone())
+            .map(|s| (s.info.session, s.tx.clone()))
             .collect();
-        for tx in sessions {
+        for (id, tx) in sessions {
+            self.shared.displays.forget(&self.shared, id);
             let _ = tx.send(Outgoing::Close { reason: reason.into(), reconnect: false });
         }
     }
@@ -654,21 +654,7 @@ impl CoreHost {
             || previous.voice_available != config.voice_available
             || previous.display_enabled != config.display_enabled
         {
-            let permission = (self.shared.permission)();
-            let sessions: Vec<_> =
-                self.shared.state().sessions.values().map(|s| (s.tx.clone(), s.info.secure)).collect();
-            for (tx, secure) in sessions {
-                let features = Features {
-                    voice: config.voice_available,
-                    shell: config.allow_shell,
-                    secure,
-                    permission,
-                    display: config.display_enabled,
-                    display_requests: true,
-                    display_original: true,
-                };
-                let _ = tx.send(Outgoing::Message(ServerMessage::Features { features }));
-            }
+            self.send_features();
         }
         if previous.link_host != config.link_host || previous.host_name != config.host_name {
             self.shared.emit(HostEvent::PairingChanged);
@@ -872,21 +858,7 @@ impl CoreHost {
 
     /// Accessibility permission was granted or revoked.
     pub fn permission_changed(&self) {
-        let permission = (self.shared.permission)();
-        let config = self.shared.config();
-        let sessions: Vec<_> = self.shared.state().sessions.values().map(|s| (s.tx.clone(), s.info.secure)).collect();
-        for (tx, secure) in sessions {
-            let features = Features {
-                voice: config.voice_available,
-                shell: config.allow_shell,
-                secure,
-                permission,
-                display: config.display_enabled,
-                display_requests: true,
-                display_original: true,
-            };
-            let _ = tx.send(Outgoing::Message(ServerMessage::Features { features }));
-        }
+        self.send_features();
     }
 
     /// Only native Mac settings can grant this capability. An unremembered
@@ -1053,16 +1025,26 @@ impl CoreHost {
     }
 
     pub fn deck_json(&self) -> String {
-        serde_json::to_string_pretty(&self.shared.state().deck).unwrap_or_default()
+        // Formatted outside the state lock, which every device's session needs.
+        let deck = self.shared.state().deck.clone();
+        let pretty = serde_json::to_string_pretty(&deck).unwrap_or_default();
+        // Deeply nested decks grow several times when indented; keep the export importable.
+        if pretty.len() < MAX_DECK_FILE_BYTES { pretty } else { serde_json::to_string(&deck).unwrap_or_default() }
+    }
+
+    pub fn deck_summary(&self) -> DeckSummary {
+        let state = self.shared.state();
+        let pages = &state.deck.pages;
+        DeckSummary { pages: pages.len() as u32, buttons: pages.iter().map(|page| page.tiles.len() as u32).sum() }
     }
 
     pub fn set_deck_json(&self, json: String) -> Result<(), HostError> {
-        let deck: Deck = serde_json::from_str(&json).map_err(|e| HostError::new(format!("invalid deck: {e}")))?;
+        let deck = crate::deck::parse(&json).map_err(|e| HostError::new(e.to_string()))?;
         server::save_deck(&self.shared, deck).map_err(|e| HostError::new(e.to_string()))
     }
 
-    pub fn reset_deck(&self) {
-        let _ = server::save_deck(&self.shared, Deck::default());
+    pub fn reset_deck(&self) -> Result<(), HostError> {
+        server::save_deck(&self.shared, Deck::default()).map_err(|e| HostError::new(e.to_string()))
     }
 
     /// The CA certificate (DER) to install on devices for trusted HTTPS.

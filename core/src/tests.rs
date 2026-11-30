@@ -10,7 +10,7 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpStream;
 use tokio_tungstenite::tungstenite::Message;
 
-use crate::api::{DisplayCommand, HostConfig, HostDelegate, HostEvent, LinkHost, NativeCommand};
+use crate::api::{DeckSummary, DisplayCommand, HostConfig, HostDelegate, HostEvent, LinkHost, NativeCommand};
 use crate::host::{CoreHost, Shared};
 use crate::input::{EventSink, InputEngine, SharedRecorder, Synth};
 use crate::keycodes::{KEY_C, KEY_COMMAND, KEY_Q, KEY_RETURN, KEY_RIGHT_COMMAND, KEY_V, flags, mods};
@@ -828,6 +828,65 @@ fn repeated_display_list_requests_share_one_answer_instead_of_failing() {
 }
 
 #[test]
+fn display_start_during_a_list_refresh_keeps_the_displays_already_offered() {
+    let f = fixture();
+    let mut config = f.config.clone();
+    config.display_enabled = true;
+    f.host.update_config(config);
+    f.host.set_pin_shown(true);
+    f.rt.block_on(async {
+        let mut ws = connect(f.port).await;
+        send(&mut ws, hello("refresher", json!({"method":"pin", "pin":f.host.pairing_info().pin}))).await;
+        recv_kind(&mut ws, "welcome").await;
+        f.host.set_display_allowed("refresher".into(), true);
+        recv_kind(&mut ws, "displayAccess").await;
+        let session = f.host.connected_devices()[0].session;
+        let lists = || {
+            let commands = f.delegate.display_commands.lock().unwrap();
+            commands.iter().filter(|(_, command)| matches!(command, DisplayCommand::List { .. })).count()
+        };
+        let display = crate::protocol::DisplayInfo {
+            id: "monitor".into(),
+            name: "Test".into(),
+            width: 1920,
+            height: 1080,
+            main: true,
+        };
+
+        send(&mut ws, json!({"t":"displays", "id":1})).await;
+        for _ in 0..100 {
+            if lists() == 1 {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+        f.host.display_sources(session, 1, vec![display], None);
+        recv_kind(&mut ws, "displays").await;
+
+        tokio::time::sleep(Duration::from_millis(350)).await;
+        send(&mut ws, json!({"t":"displays", "id":2})).await;
+        for _ in 0..100 {
+            if lists() == 2 {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+        assert_eq!(lists(), 2, "the refresh must start a second native query that stays unanswered");
+
+        let offer = "v=0\r\no=- 1 1 IN IP4 127.0.0.1\r\ns=-\r\nt=0 0\r\nm=video 9 UDP/TLS/RTP/SAVPF 96\r\n";
+        send(&mut ws, json!({"t":"displayStart", "id":3, "displayId":"monitor", "quality":"auto", "sdp":offer})).await;
+        let state = recv_kind(&mut ws, "displayState").await;
+        assert_eq!(state["state"], "connecting", "{state}");
+        send(&mut ws, json!({"t":"displayStop", "id":3})).await;
+        loop {
+            if recv_kind(&mut ws, "displayState").await["state"] == "stopped" {
+                break;
+            }
+        }
+    });
+}
+
+#[test]
 fn pin_pairing_then_token_reconnect() {
     let f = fixture();
     let pin = f.host.pairing_info().pin;
@@ -957,6 +1016,43 @@ fn approval_flow() {
         assert!(bye.get("reconnect").is_none(), "a removed device must not reconnect on its own");
     });
     assert!(f.host.trusted_devices().is_empty());
+}
+
+#[test]
+fn stopping_the_host_tells_a_phone_waiting_for_approval() {
+    let f = fixture();
+    let (mut ws, request) = f.rt.block_on(async {
+        let mut ws = connect(f.port).await;
+        send(&mut ws, hello("waiting", json!({"method": "approve"}))).await;
+        assert_eq!(recv(&mut ws).await["t"], "pending");
+        let request = loop {
+            let found = f.delegate.events.lock().unwrap().iter().find_map(|e| match e {
+                HostEvent::ApprovalRequested { request } => Some(request.clone()),
+                _ => None,
+            });
+            if let Some(request) = found {
+                break request;
+            }
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        };
+        (ws, request)
+    });
+    // Shutting the host's runtime down inside the test runtime would panic.
+    f.host.stop();
+    f.rt.block_on(async {
+        let bye = recv_kind(&mut ws, "bye").await;
+        assert_eq!(bye["reason"], "The Mac stopped sharing.");
+        assert_eq!(bye["reconnect"], true);
+    });
+    let ended = f
+        .delegate
+        .events
+        .lock()
+        .unwrap()
+        .iter()
+        .filter(|e| matches!(e, HostEvent::ApprovalEnded { id } if *id == request.id))
+        .count();
+    assert_eq!(ended, 1);
 }
 
 #[test]
@@ -1511,6 +1607,27 @@ async fn wait_for_voice(delegate: &MockDelegate, count: usize) {
 }
 
 #[test]
+fn feature_updates_describe_the_session_like_its_welcome() {
+    let f = fixture();
+    let code = f.host.pairing_info().link.split("#pair=").nth(1).unwrap().to_string();
+    f.rt.block_on(async {
+        let mut ws = connect(f.port).await;
+        send(&mut ws, hello("phone", json!({"method": "pair", "code": code}))).await;
+        let welcome = recv_kind(&mut ws, "welcome").await["features"].clone();
+
+        let mut config = f.config.clone();
+        config.allow_shell = !config.allow_shell;
+        f.host.update_config(config);
+        let mut expected = welcome.clone();
+        expected["shell"] = json!(!welcome["shell"].as_bool().unwrap());
+        assert_eq!(recv_kind(&mut ws, "features").await["features"], expected);
+
+        f.host.permission_changed();
+        assert_eq!(recv_kind(&mut ws, "features").await["features"], expected);
+    });
+}
+
+#[test]
 fn disabling_dictation_cancels_recognition_and_refuses_later_audio_and_results() {
     let f = fixture();
     let code = f.host.pairing_info().link.split("#pair=").nth(1).unwrap().to_string();
@@ -1673,6 +1790,141 @@ fn failed_deck_writes_are_acknowledged_without_changing_the_deck() {
         assert_eq!(rejected["revision"], 0);
         assert_eq!(serde_json::from_str::<Value>(&f.host.deck_json()).unwrap(), initial["deck"]);
     });
+}
+
+#[test]
+fn failed_deck_resets_report_the_error_without_changing_the_deck() {
+    let f = fixture();
+    let initial = f.host.deck_json();
+    let mut changed: Value = serde_json::from_str(&initial).unwrap();
+    changed["pages"][0]["name"] = json!("Keep me");
+    f.host.set_deck_json(changed.to_string()).unwrap();
+    let before = f.host.deck_json();
+    let revision = f.shared.state().deck_revision;
+    std::fs::remove_file(std::path::Path::new(&f.config.data_dir).join("deck.json")).ok();
+    std::fs::create_dir(std::path::Path::new(&f.config.data_dir).join("deck.json")).unwrap();
+    assert!(f.host.reset_deck().is_err());
+    assert_eq!(f.host.deck_json(), before);
+    assert_eq!(f.shared.state().deck_revision, revision);
+}
+
+/// A valid deck whose compact JSON is exactly `bytes` long.
+fn deck_of_size(bytes: usize) -> crate::deck::Deck {
+    const TILES: usize = 5 * 64;
+    let build = |base: usize, extra: usize| -> crate::deck::Deck {
+        let pages: Vec<Value> = (0..5)
+            .map(|p| {
+                let tiles: Vec<Value> = (0..64)
+                    .map(|i| {
+                        let len = base + usize::from(p * 64 + i < extra);
+                        json!({"id": format!("t{p}-{i}"), "label": "x", "action": {"kind": "text", "text": "a".repeat(len)}})
+                    })
+                    .collect();
+                json!({"id": format!("p{p}"), "name": "P", "columns": 4, "tiles": tiles})
+            })
+            .collect();
+        serde_json::from_value(json!({"version": 1, "pages": pages})).unwrap()
+    };
+    let deficit = bytes - serde_json::to_vec(&build(1, 0)).unwrap().len();
+    let deck = build(1 + deficit / TILES, deficit % TILES);
+    assert_eq!(serde_json::to_vec(&deck).unwrap().len(), bytes);
+    deck.validate().unwrap();
+    deck
+}
+
+/// Valid, within the save limit, and several times larger once indented.
+fn deeply_nested_deck() -> crate::deck::Deck {
+    let leaves: Vec<Value> = (0..8).map(|_| json!({"kind": "delay", "ms": 0})).collect();
+    let level =
+        |steps: &Vec<Value>| -> Vec<Value> { (0..8).map(|_| json!({"kind": "sequence", "steps": steps})).collect() };
+    let innermost = level(&leaves);
+    let middle = level(&innermost);
+    let tiles: Vec<Value> = (0..64)
+        .map(|i| json!({"id": format!("t{i}"), "label": "x", "action": {"kind": "sequence", "steps": middle}}))
+        .collect();
+    serde_json::from_value(json!({"version": 1, "pages": [{"id": "p", "name": "P", "columns": 4, "tiles": tiles}]}))
+        .unwrap()
+}
+
+#[test]
+fn exports_stay_importable_when_indenting_would_exceed_the_file_limit() {
+    use crate::deck::{MAX_DECK_BYTES, MAX_DECK_FILE_BYTES};
+    let f = fixture();
+    let deck = deeply_nested_deck();
+    assert!(serde_json::to_vec(&deck).unwrap().len() <= MAX_DECK_BYTES);
+    assert!(serde_json::to_string_pretty(&deck).unwrap().len() > MAX_DECK_FILE_BYTES);
+    f.host.set_deck_json(serde_json::to_string(&deck).unwrap()).unwrap();
+    let exported = f.host.deck_json();
+    assert!(exported.len() < MAX_DECK_FILE_BYTES);
+    assert!(!exported.contains('\n'));
+    f.host.set_deck_json(exported).unwrap();
+}
+
+#[test]
+fn the_default_deck_still_exports_indented() {
+    let f = fixture();
+    assert!(f.host.deck_json().contains("\n  "));
+}
+
+#[test]
+fn deck_summary_counts_pages_and_buttons_without_the_json() {
+    let f = fixture();
+    let default: Value = serde_json::from_str(&f.host.deck_json()).unwrap();
+    let pages = default["pages"].as_array().unwrap();
+    let buttons: usize = pages.iter().map(|page| page["tiles"].as_array().unwrap().len()).sum();
+    assert_eq!(f.host.deck_summary(), DeckSummary { pages: pages.len() as u32, buttons: buttons as u32 });
+
+    let tile = |id: &str| json!({"id": id, "label": "x", "action": {"kind": "delay", "ms": 10}});
+    let deck = json!({"version": 1, "pages": [
+        {"id": "a", "name": "A", "columns": 4, "tiles": [tile("t1"), tile("t2")]},
+        {"id": "b", "name": "B", "columns": 4, "tiles": [tile("t3")]},
+    ]});
+    f.host.set_deck_json(deck.to_string()).unwrap();
+    assert_eq!(f.host.deck_summary(), DeckSummary { pages: 2, buttons: 3 });
+}
+
+#[test]
+fn deck_size_limit_is_exact() {
+    use crate::deck::{DeckError, MAX_DECK_BYTES};
+    deck_of_size(MAX_DECK_BYTES).check_size().unwrap();
+    let err = deck_of_size(MAX_DECK_BYTES + 1).check_size().unwrap_err();
+    assert_eq!(err, DeckError::Oversized(MAX_DECK_BYTES + 1));
+    assert!(err.to_string().contains("it’s 1 KB over the limit"), "{err}");
+}
+
+#[test]
+fn oversized_decks_are_refused_on_import_and_phone_saves() {
+    use crate::deck::MAX_DECK_BYTES;
+    let f = fixture();
+    let big = deck_of_size(MAX_DECK_BYTES + 1_500);
+    let json = serde_json::to_string(&big).unwrap();
+    assert!(json.len() < crate::server::MAX_MESSAGE - 1024);
+    let err = f.host.set_deck_json(json).unwrap_err().to_string();
+    assert!(err.contains("too large to save"), "{err}");
+    let err = f.host.set_deck_json("{not json".into()).unwrap_err().to_string();
+    assert!(err.ends_with("That file isn’t a CmdPalm deck, or it’s damaged."), "{err}");
+    f.rt.block_on(async {
+        let mut ws = connect(f.port).await;
+        let code = f.host.pairing_info().link.split("#pair=").nth(1).unwrap().to_string();
+        send(&mut ws, hello("phone", json!({"method": "pair", "code": code}))).await;
+        let initial = recv_kind(&mut ws, "welcome").await;
+        send(&mut ws, json!({"t": "deckSave", "deck": big, "id": 5, "revision": 0})).await;
+        let rejected = recv_kind(&mut ws, "deckSaved").await;
+        assert_eq!(rejected["ok"], false);
+        assert_eq!(rejected["revision"], 0);
+        assert!(rejected["message"].as_str().unwrap().contains("2 KB over the limit"), "{rejected}");
+        assert_eq!(serde_json::from_str::<Value>(&f.host.deck_json()).unwrap(), initial["deck"]);
+    });
+}
+
+#[test]
+fn an_oversized_deck_saved_earlier_still_loads() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("deck.json");
+    let big = deck_of_size(crate::deck::MAX_DECK_BYTES + 50_000);
+    std::fs::write(&path, serde_json::to_vec(&big).unwrap()).unwrap();
+    assert_eq!(crate::host::load_deck(&path), Some(big));
+    assert!(path.exists(), "the deck must not be quarantined");
 }
 
 #[test]
@@ -1880,4 +2132,9 @@ fn a_slow_voice_start_does_not_block_another_devices_audio() {
         assert!(responsive.is_ok(), "another device can stream while recognition starts");
         assert!(f.delegate.voice.lock().unwrap().contains(&"audio"));
     });
+}
+
+#[test]
+fn input_event_marker_is_cmdp() {
+    assert_eq!(crate::input_event_marker(), 0x434D_4450);
 }

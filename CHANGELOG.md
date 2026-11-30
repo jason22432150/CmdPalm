@@ -9,6 +9,79 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-11-27
+
+A phone can no longer approve its own access, and you can let paired devices
+approve requests when the Mac's own keyboard and mouse aren't at hand. This
+update also adds a quick menu to the menu bar icon, explains deck problems in
+plain words, and fixes screen mirroring, voice typing and trackpad gestures.
+
+### Security
+
+- A paired device can no longer approve its own access. Pairing and
+  screen-mirroring prompts, and the settings that turn on screen mirroring or
+  shell commands, ignore clicks and keys CmdPalm sends for a phone. Approve
+  them with the Mac's own trackpad, mouse or keyboard.
+- If every paired device is yours, turn on **Let paired devices approve
+  requests** in Settings → Devices so a phone can approve requests when the
+  Mac's own keyboard and mouse aren't at hand. Turning it on needs the Mac's
+  own input.
+- Behind an allowed reverse proxy that adds its own X-Forwarded headers,
+  CmdPalm uses the proxy's values instead of ones a device sent, so a device
+  can't claim another address to get around pairing limits.
+
+### Mac app
+
+- A phone waiting for you to approve it now says the Mac stopped sharing
+  when CmdPalm stops, instead of reporting a lost connection.
+- Starting screen mirroring right after refreshing the display list no
+  longer fails with a message to refresh the list.
+- Voice typing says when the Mac can't transcribe your phone's language on
+  the device, and how to add it to Dictation or use the microphone on your
+  phone's keyboard instead.
+- Screen mirroring shows a clear message instead of a technical error when
+  it stops because of a problem on the Mac.
+- HTTPS keeps the existing certificate authority if its settings file is
+  lost, and issues a matching server certificate after an interrupted update,
+  so devices don't have to trust a new certificate.
+- Resetting the deck in Settings shows an error if it can't be saved,
+  instead of appearing to succeed.
+- Saving or importing a deck that is too large to send between the phone and
+  the Mac now says how much to trim. Before, a phone save over the limit
+  dropped the connection without an answer. Larger decks saved earlier still
+  open and can be exported, and you can trim them on the phone: remove pages
+  or buttons until the deck fits, and it saves then.
+- Deck exports always import again, including decks with many nested
+  sequences that grew past the import limit when indented.
+- Right-click or Control-click the menu bar icon for a quick menu to pause or
+  resume devices, open Settings, check for updates or quit.
+- Opening a menu bar app from the phone no longer waits ten seconds and
+  then reports that it couldn't finish.
+- Starting screen mirroring while another device refreshes its display list
+  no longer fails with “The Mac is still preparing its display list.”
+- Deck links that no app on the Mac can open now report an error instead of
+  appearing to work.
+- Importing a deck file that's too large says so, instead of saying the file
+  isn't a deck.
+- Problems with an imported or saved deck are explained in plain words and
+  name the page and button to fix, instead of showing technical errors. A
+  deck from a newer version of CmdPalm says to update CmdPalm.
+
+### Phone client
+
+- Deck buttons with an unexpected icon, action or click name show the default
+  icon and label instead of breaking the Deck.
+- Voice typing filters microphone audio before converting it for the Mac,
+  so high-pitched sounds no longer fold into distortion the recognizer hears.
+- App icons are kept after a reconnect instead of downloading again each time
+  the phone reconnects to the Mac.
+- Caps Lock on a hardware keyboard now stays in step with the Mac in browsers
+  that only report it turning on or off, such as Safari and Chrome on a Mac.
+  Before, every second press was lost.
+- Scrolling, pinching and rotating on the trackpad stop cleanly when the
+  browser cancels one finger, instead of scrolling on with the other finger or
+  jumping.
+
 ## [1.0.0] - 2026-11-20
 
 See your Mac's screen on your phone while you use the trackpad or keyboard.
@@ -779,7 +852,7 @@ The first release.
   device, so they survive a cleared browser, and you can copy them from
   another device.
 
-[Unreleased]: https://github.com/rahatsagor/CmdPalm/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/rahatsagor/CmdPalm/compare/v1.1.0...HEAD
 [0.7.0]: https://github.com/rahatsagor/CmdPalm/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/rahatsagor/CmdPalm/compare/v0.5.2...v0.6.0
 [0.5.2]: https://github.com/rahatsagor/CmdPalm/compare/v0.5.1...v0.5.2
@@ -795,3 +868,4 @@ The first release.
 [0.8.0]: https://github.com/rahatsagor/CmdPalm/compare/v0.7.0...v0.8.0
 [0.8.1]: https://github.com/rahatsagor/CmdPalm/compare/v0.8.0...v0.8.1
 [1.0.0]: https://github.com/rahatsagor/CmdPalm/compare/v0.8.1...v1.0.0
+[1.1.0]: https://github.com/rahatsagor/CmdPalm/compare/v1.0.0...v1.1.0

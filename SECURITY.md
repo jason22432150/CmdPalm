@@ -85,12 +85,14 @@ port speaks both HTTP and HTTPS.
   connections through a proxy on this Mac** in **Settings → Advanced**. With
   it on, CmdPalm believes the `X-Forwarded-For`, `X-Forwarded-Proto` and
   `X-Forwarded-Host` headers on connections from the Mac itself, so each
-  phone behind the proxy keeps its own address and lockouts. Devices on the
-  network can't use these headers, and browsers can't add them to the
-  requests CmdPalm answers, but another program on the Mac could claim a
-  different address for itself. It still needs the code, the PIN or your
-  approval, within the same limits. If your proxy makes CmdPalm reachable
-  from the internet, turn off **Allow devices to ask to pair**.
+  phone behind the proxy keeps its own address and lockouts. CmdPalm uses the
+  last value of each header, the one your proxy adds, so the proxy should set
+  all three itself. Devices on the network can't use these headers, and
+  browsers can't add them to the requests CmdPalm answers, but another
+  program on the Mac could claim a different address for itself. It still
+  needs the code, the PIN or your approval, within the same limits. If your
+  proxy makes CmdPalm reachable from the internet, turn off
+  **Allow devices to ask to pair**.
 
 There are no accounts, no analytics and no cloud relay. CmdPalm contacts
 GitHub to check for updates, and nothing else. Voice typing is transcribed on
@@ -99,8 +101,14 @@ voice typing is unavailable rather than sent to a server.
 
 ## What a paired device can do
 
-A paired device can do anything you can do with a keyboard and mouse. Beyond
-that:
+A paired device can do anything you can do with a keyboard and mouse, except
+approve access in CmdPalm itself: CmdPalm's approval prompts, and the settings
+that turn on screen mirroring or shell commands, ignore clicks and keys CmdPalm
+generates for a device. Approve them with this Mac's own trackpad, mouse or
+keyboard. If every paired device is yours, you can turn on **Let paired devices
+approve requests** in **Settings → Devices**; turning it on needs the Mac's own
+input. A device can still use other apps on the Mac, so pair only devices you
+trust. Beyond that:
 
 - **Shell commands** from deck buttons are off until you allow them in
   **Settings → Deck**, and turning them on asks for confirmation.
@@ -120,9 +128,11 @@ that:
   Existing pairings do not receive that grant automatically. Remembered
   device grants reset on re-pairing; temporary grants end with the connection.
   A phone can request access but cannot grant it. The Mac owner must approve
-  the named device in the native panel; approval can also enable the global
-  screen-mirroring setting. Requests are bound to the authenticated connection,
-  expire after one minute, and are rate limited across token reconnects.
+  the named device in the native panel with the Mac's own input, unless you let
+  paired devices approve requests; approval can also enable the global
+  screen-mirroring setting. Requests are bound to the authenticated
+  connection, expire after one minute, and are rate limited across token
+  reconnects.
   Disconnect, cancellation, revocation, pause, lock, and sleep invalidate them.
   One allowed device can view one selected display at a time. No video is
   written to disk or sent through an external server.

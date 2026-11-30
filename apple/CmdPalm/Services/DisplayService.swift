@@ -75,6 +75,11 @@ final class DisplayService: Sendable {
     func displaysChanged() { Task { await controller.refreshDisplay() } }
 }
 
+/// SCShareableContent isn't Sendable, which a Task's result must be.
+private struct Shareable: @unchecked Sendable {
+    let content: SCShareableContent
+}
+
 private actor DisplayController {
     let reference: HostReference
     let gate: DisplayGate
@@ -84,8 +89,9 @@ private actor DisplayController {
     private var wake: NSObjectProtocol?
     private var settings: DisplaySettings?
     private var revision: UInt64 = 0
-    private var querying = false
+    private var query: Task<Shareable, Error>?
     private var refreshRequested = false
+    private var pendingConfigure: (generation: UInt64, fps: Int, bitrate: Int)?
 
     init(reference: HostReference, gate: DisplayGate) {
         self.reference = reference
@@ -116,7 +122,11 @@ private actor DisplayController {
             let config = DisplaySettings(session: session, generation: generation, id: displayId, dimension: Int(maxDimension), maximumFPS: Int(fps), fps: Int(fps), bitrate: Int(bitrate), original: original, patches: patches, profile: profile)
             await start(config)
         case let .configure(generation, fps, bitrate):
-            guard gate.contains(generation), active?.generation == generation else { return }
+            guard gate.contains(generation) else { return }
+            guard active?.generation == generation else {
+                pendingConfigure = (generation, Int(fps), Int(bitrate))
+                return
+            }
             settings?.fps = Int(fps)
             settings?.bitrate = Int(bitrate)
             await active?.configure(fps: Int(fps), bitrate: Int(bitrate))
@@ -127,6 +137,7 @@ private actor DisplayController {
             let bounds = CGDisplayBounds(display)
             CGWarpMouseCursorPosition(CGPoint(x: bounds.midX, y: bounds.midY))
         case let .stop(generation):
+            if pendingConfigure?.generation == generation { pendingConfigure = nil }
             guard active?.generation == generation else { return }
             let previous = active
             active = nil
@@ -149,6 +160,12 @@ private actor DisplayController {
             let content = try await shareableContent()
             guard ticket == revision, gate.contains(config.generation) else { return }
             guard let display = content.displays.first(where: { Self.identifier($0.displayID) == config.id }) else { throw DisplayError.missing }
+            var config = config
+            if let pending = pendingConfigure, pending.generation == config.generation {
+                config.fps = pending.fps
+                config.bitrate = pending.bitrate
+            }
+            pendingConfigure = nil
             let capture = DisplayCapture(display: display, settings: config, gate: gate, reference: reference)
             created = capture
             active = capture
@@ -187,7 +204,7 @@ private actor DisplayController {
         guard let config = settings, gate.contains(config.generation), let active else { return }
         // Monitor changes can arrive together or during another device's
         // source query. Coalesce them instead of ending a healthy viewer.
-        guard !querying else { refreshRequested = true; return }
+        guard query == nil else { refreshRequested = true; return }
         do {
             let content = try await shareableContent()
             guard gate.contains(config.generation) else { return }
@@ -211,17 +228,18 @@ private actor DisplayController {
 
     private func shareableContent() async throws -> SCShareableContent {
         // Actor reentrancy must not turn a slow OS query into an unbounded
-        // collection of simultaneous queries from refresh/start requests.
-        guard !querying else { throw DisplayError.busy }
-        querying = true
+        // collection of simultaneous queries, so overlapping callers share one.
+        if let query { return try await query.value.content }
+        let task = Task { Shareable(content: try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)) }
+        query = task
         defer {
-            querying = false
+            query = nil
             if refreshRequested {
                 refreshRequested = false
                 Task { await refreshDisplay() }
             }
         }
-        return try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
+        return try await task.value.content
     }
 
     @MainActor private static func displayNames() -> [CGDirectDisplayID: String] {
@@ -310,13 +328,12 @@ struct IdleRefinement {
 }
 
 private enum DisplayError: Error {
-    case permission, missing, encoder, busy
+    case permission, missing, encoder
     var message: String {
         switch self {
         case .permission: "Allow Screen Recording in CmdPalm Settings → General → Display on the Mac, then reopen CmdPalm if macOS asks."
         case .missing: "The selected display is no longer available. Refresh the display list and choose another."
         case .encoder: "Hardware video encoding is unavailable. Stop other screen-sharing or recording sessions, then try again."
-        case .busy: "The Mac is still preparing its display list. Try again in a moment."
         }
     }
 }

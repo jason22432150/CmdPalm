@@ -76,6 +76,7 @@ pub(crate) fn save_deck_version(
     revision: Option<u64>,
 ) -> Result<u64, SaveError> {
     deck.validate()?;
+    deck.check_size()?;
     let mut newest = shared.deck_lock.lock().unwrap_or_else(|p| p.into_inner());
     let current = shared.state().deck_revision;
     if revision.is_some_and(|base| base != current) {
@@ -329,12 +330,21 @@ impl Request {
         self.headers.iter().find(|(k, _)| k == name).map(|(_, v)| v.as_str())
     }
 
+    /// Repeated lines are one comma-joined list, so the last line holds the
+    /// entry added by the proxy that connected to us.
+    fn last_header(&self, name: &str) -> Option<&str> {
+        self.headers.iter().rfind(|(k, _)| k == name).map(|(_, v)| v.as_str())
+    }
+
     fn query(&self, name: &str) -> Option<&str> {
         self.query.iter().find(|(k, _)| k == name).map(|(_, v)| v.as_str())
     }
 
     fn header_has_token(&self, name: &str, token: &str) -> bool {
-        self.header(name).is_some_and(|v| v.split(',').any(|t| t.trim().eq_ignore_ascii_case(token)))
+        self.headers
+            .iter()
+            .filter(|(k, _)| k == name)
+            .any(|(_, v)| v.split(',').any(|t| t.trim().eq_ignore_ascii_case(token)))
     }
 
     fn keep_alive(&self) -> bool {
@@ -415,7 +425,8 @@ pub(crate) fn parse_head(head: &[u8]) -> Option<Request> {
     }
     // A proxy in front could read a different copy of these than this server
     // does, which is how requests get smuggled past it.
-    for name in ["host", "content-length", "transfer-encoding"] {
+    for name in ["host", "content-length", "transfer-encoding", "origin", "sec-websocket-key", "sec-websocket-version"]
+    {
         if headers.iter().filter(|(k, _)| k == name).count() > 1 {
             return None;
         }
@@ -665,7 +676,7 @@ pub(crate) fn client(request: &Request, peer: IpAddr, secure: bool, allow_proxy:
     let host = request.header("host");
     // The last entry is the one added by the proxy that connected to us.
     let forwarded = (allow_proxy && peer.is_loopback())
-        .then(|| request.header("x-forwarded-for"))
+        .then(|| request.last_header("x-forwarded-for"))
         .flatten()
         .and_then(|list| list.rsplit(',').next())
         .map(str::trim)
@@ -676,7 +687,7 @@ pub(crate) fn client(request: &Request, peer: IpAddr, secure: bool, allow_proxy:
     };
     // Last entries here too: a proxy that appends would otherwise let the
     // phone pick the host used for the Host and Origin checks.
-    let last = |value: &'static str| request.header(value).map(|v| v.rsplit(',').next().unwrap_or(v).trim());
+    let last = |value: &'static str| request.last_header(value).map(|v| v.rsplit(',').next().unwrap_or(v).trim());
     Client {
         address: address.to_canonical(),
         secure: secure || last("x-forwarded-proto").is_some_and(|proto| proto.eq_ignore_ascii_case("https")),
@@ -892,6 +903,44 @@ mod tests {
         );
         assert_eq!(percent_decode("%41%2b"), Some("A+".into()));
         assert_eq!(percent_decode("%+1"), None, "a sign is not a hex digit");
+    }
+
+    #[test]
+    fn uses_the_last_forwarded_header_lines_the_proxy_added() {
+        let loopback = IpAddr::from([127, 0, 0, 1]);
+        let head = "GET / HTTP/1.1\r\nHost: 127.0.0.1:8790\r\n\
+            X-Forwarded-For: 203.0.113.9\r\nX-Forwarded-Proto: https\r\nX-Forwarded-Host: evil.example\r\n\
+            X-Forwarded-For: 10.8.0.3\r\nX-Forwarded-Proto: http\r\nX-Forwarded-Host: mac.example.com\r\n";
+        let request = parse_head(head.as_bytes()).unwrap();
+        let forwarded = client(&request, loopback, false, true);
+        assert_eq!(forwarded.address, IpAddr::from([10, 8, 0, 3]));
+        assert!(!forwarded.secure);
+        assert_eq!(forwarded.host, Some("mac.example.com"));
+
+        let head = "GET / HTTP/1.1\r\nHost: 127.0.0.1:8790\r\nX-Forwarded-For: 10.8.0.3\r\n\
+            X-Forwarded-Host: mac.example.com\r\nX-Forwarded-Host: evil.example\r\n";
+        let request = parse_head(head.as_bytes()).unwrap();
+        assert_eq!(client(&request, loopback, false, true).host, Some("evil.example"));
+    }
+
+    #[test]
+    fn reads_every_connection_line_and_refuses_repeated_websocket_headers() {
+        let base = "GET /ws HTTP/1.1\r\nHost: mac.local\r\nUpgrade: websocket\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n";
+        let split = parse_head(format!("{base}Connection: keep-alive\r\nConnection: Upgrade\r\n").as_bytes()).unwrap();
+        assert!(websocket_accept(&split, "mac.local", false).is_ok());
+
+        let closing =
+            parse_head(b"GET / HTTP/1.1\r\nHost: mac.local\r\nConnection: keep-alive\r\nConnection: close\r\n")
+                .unwrap();
+        assert!(!closing.keep_alive());
+
+        for extra in [
+            "Origin: http://mac.local\r\nOrigin: http://evil.example\r\n",
+            "Sec-WebSocket-Key: c2Vjb25kIGtleQ==\r\n",
+            "Sec-WebSocket-Version: 8\r\n",
+        ] {
+            assert!(parse_head(format!("{base}Origin: http://mac.local\r\n{extra}").as_bytes()).is_none(), "{extra:?}");
+        }
     }
 
     #[test]
