@@ -309,9 +309,12 @@ impl MacSink {
         };
         let Some(event) = CGEvent::new_mouse_event(self.source(), event_type, target, button) else {
             if crate::touchpad_debug::enabled() {
-                crate::touchpad_debug::record("macEventCreationFailed", serde_json::json!({
-                    "dx": dx, "dy": dy,
-                }));
+                crate::touchpad_debug::record(
+                    "macEventCreationFailed",
+                    serde_json::json!({
+                        "dx": dx, "dy": dy,
+                    }),
+                );
             }
             return;
         };
@@ -336,18 +339,21 @@ impl MacSink {
         Self::post(&event);
         if crate::touchpad_debug::enabled() {
             let observed = self.os_cursor();
-            crate::touchpad_debug::record("macEventPosted", serde_json::json!({
-                "dx": dx,
-                "dy": dy,
-                "startX": start.x,
-                "startY": start.y,
-                "targetX": target.x,
-                "targetY": target.y,
-                "clamped": (start.x + dx - target.x).abs() > 0.001 || (start.y + dy - target.y).abs() > 0.001,
-                "observedAfterImmediateX": observed.x,
-                "observedAfterImmediateY": observed.y,
-                "observationMayBeStale": true,
-            }));
+            crate::touchpad_debug::record(
+                "macEventPosted",
+                serde_json::json!({
+                    "dx": dx,
+                    "dy": dy,
+                    "startX": start.x,
+                    "startY": start.y,
+                    "targetX": target.x,
+                    "targetY": target.y,
+                    "clamped": (start.x + dx - target.x).abs() > 0.001 || (start.y + dy - target.y).abs() > 0.001,
+                    "observedAfterImmediateX": observed.x,
+                    "observedAfterImmediateY": observed.y,
+                    "observationMayBeStale": true,
+                }),
+            );
         }
         self.position = Some(target);
     }

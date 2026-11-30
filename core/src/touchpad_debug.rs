@@ -26,12 +26,7 @@ fn now_ms() -> u128 {
 }
 
 fn state() -> &'static Mutex<Trace> {
-    TRACE.get_or_init(|| {
-        Mutex::new(Trace {
-            started_at_ms: now_ms(),
-            ..Trace::default()
-        })
-    })
+    TRACE.get_or_init(|| Mutex::new(Trace { started_at_ms: now_ms(), ..Trace::default() }))
 }
 
 fn lock() -> std::sync::MutexGuard<'static, Trace> {
@@ -54,10 +49,7 @@ pub fn set_enabled(value: bool) {
 
 pub fn clear() {
     let mut trace = lock();
-    *trace = Trace {
-        started_at_ms: now_ms(),
-        ..Trace::default()
-    };
+    *trace = Trace { started_at_ms: now_ms(), ..Trace::default() };
 }
 
 /// Sequence numbers correlate transport, engine, and macOS event stages.

@@ -231,7 +231,7 @@ pub(crate) async fn run<S>(
                     secure,
                     remembered: authorized.remembered,
                     display_allowed,
-                },
+                }
                 key: key.clone(),
                 tx,
             },
@@ -939,11 +939,14 @@ impl Connection {
                 let decoded = f32_at(data, 1).zip(f32_at(data, 5));
                 if let Some((dx, dy)) = decoded {
                     if crate::touchpad_debug::enabled() {
-                        crate::touchpad_debug::record("socketDecoded", serde_json::json!({
-                            "session": self.id,
-                            "dx": dx,
-                            "dy": dy,
-                        }));
+                        crate::touchpad_debug::record(
+                            "socketDecoded",
+                            serde_json::json!({
+                                "session": self.id,
+                                "dx": dx,
+                                "dy": dy,
+                            }),
+                        );
                     }
                 }
                 decoded.map(|(dx, dy)| Input::Move { dx, dy })

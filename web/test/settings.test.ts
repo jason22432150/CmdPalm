@@ -16,7 +16,7 @@ describe('migrating stored settings', () => {
   it('applies the Mac gesture preset without clearing unrelated preferences', () => {
     const previous = {
       threeFingerDrag: settings.threeFingerDrag,
-      fourFinger: structuredClone(settings.fourFinger),
+      fourFinger: JSON.parse(JSON.stringify(settings.fourFinger)),
       scrollSpeed: settings.scrollSpeed,
     }
     try {

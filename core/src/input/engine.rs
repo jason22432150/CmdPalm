@@ -602,12 +602,15 @@ impl<S: EventSink> Engine<S> {
         if input != Input::ReleaseAll && (self.paused || self.interrupts.should_stop(session)) {
             if let Input::Move { dx, dy } = &input {
                 if crate::touchpad_debug::enabled() {
-                    crate::touchpad_debug::record("engineDropped", serde_json::json!({
-                        "session": session,
-                        "dx": dx,
-                        "dy": dy,
-                        "reason": if self.paused { "paused" } else { "sessionStopped" },
-                    }));
+                    crate::touchpad_debug::record(
+                        "engineDropped",
+                        serde_json::json!({
+                            "session": session,
+                            "dx": dx,
+                            "dy": dy,
+                            "reason": if self.paused { "paused" } else { "sessionStopped" },
+                        }),
+                    );
                 }
             }
             return;
@@ -621,11 +624,14 @@ impl<S: EventSink> Engine<S> {
         if !matches!(input, Input::ReleaseAll | Input::Touch) && !self.sink.can_post() {
             if let Input::Move { dx, dy } = &input {
                 if crate::touchpad_debug::enabled() {
-                    crate::touchpad_debug::record("accessibilityDenied", serde_json::json!({
-                        "session": session,
-                        "dx": dx,
-                        "dy": dy,
-                    }));
+                    crate::touchpad_debug::record(
+                        "accessibilityDenied",
+                        serde_json::json!({
+                            "session": session,
+                            "dx": dx,
+                            "dy": dy,
+                        }),
+                    );
                 }
             }
             self.notice(Notice::NoPermission(session), now);
@@ -952,15 +958,18 @@ impl<S: EventSink> Engine<S> {
         let queued_y = dy.clamp(-MAX_MOTION, MAX_MOTION);
         self.motion.push(queued_x, queued_y, now);
         if crate::touchpad_debug::enabled() {
-            crate::touchpad_debug::record("engineQueued", serde_json::json!({
-                "session": session,
-                "dx": dx,
-                "dy": dy,
-                "queuedX": queued_x,
-                "queuedY": queued_y,
-                "pacerRemainingX": self.motion.remaining.0,
-                "pacerRemainingY": self.motion.remaining.1,
-            }));
+            crate::touchpad_debug::record(
+                "engineQueued",
+                serde_json::json!({
+                    "session": session,
+                    "dx": dx,
+                    "dy": dy,
+                    "queuedX": queued_x,
+                    "queuedY": queued_y,
+                    "pacerRemainingX": self.motion.remaining.0,
+                    "pacerRemainingY": self.motion.remaining.1,
+                }),
+            );
         }
     }
 
@@ -969,10 +978,13 @@ impl<S: EventSink> Engine<S> {
             return;
         }
         if crate::touchpad_debug::enabled() {
-            crate::touchpad_debug::record("enginePosted", serde_json::json!({
-                "dx": dx,
-                "dy": dy,
-            }));
+            crate::touchpad_debug::record(
+                "enginePosted",
+                serde_json::json!({
+                    "dx": dx,
+                    "dy": dy,
+                }),
+            );
         }
         let flags = self.flags();
         let drag = self.held_button();
