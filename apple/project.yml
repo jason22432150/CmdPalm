@@ -2,6 +2,7 @@
 name: CmdPalm
 options:
   bundleIdPrefix: app.cmdpalm
+  developmentLanguage: en
   deploymentTarget:
     macOS: "15.0"
   createIntermediateGroups: true

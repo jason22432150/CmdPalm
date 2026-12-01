@@ -10,7 +10,7 @@ enum StatusMenu {
 
         init(_ title: String, key: String = "", enabled: Bool = true, handler: @escaping () -> Void) {
             self.handler = handler
-            super.init(title: title, action: #selector(run), keyEquivalent: key)
+            super.init(title: L10n.text(title), action: #selector(run), keyEquivalent: key)
             target = self
             isEnabled = enabled
         }

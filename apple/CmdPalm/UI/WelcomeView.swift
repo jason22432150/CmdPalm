@@ -62,7 +62,7 @@ struct WelcomeView: View {
                 .font(.system(size: 56))
                 .foregroundStyle(permissions.canControl ? .green : .orange)
                 .contentTransition(.symbolEffect(.replace))
-            Text(permissions.canControl ? "CmdPalm can control this Mac" : "Allow CmdPalm to control this Mac")
+            Text(permissions.canControl ? L10n.text("CmdPalm can control this Mac") : L10n.text("Allow CmdPalm to control this Mac"))
                 .font(.title.bold())
                 .multilineTextAlignment(.center)
             Text("macOS asks before any app moves the pointer or types. CmdPalm only does this for devices you pair.")
@@ -91,7 +91,7 @@ struct WelcomeView: View {
                 .font(.system(size: 56))
                 .foregroundStyle(permissions.canView ? .green : .orange)
                 .contentTransition(.symbolEffect(.replace))
-            Text(permissions.canView ? "Screen Recording is allowed" : "Set up Display")
+            Text(permissions.canView ? L10n.text("Screen Recording is allowed") : L10n.text("Set up Display"))
                 .font(.title.bold())
                 .multilineTextAlignment(.center)
             Text("Screen Recording permission lets Display show this Mac’s screen on your phone. You can set this up later in Settings → General → Display.")
@@ -156,7 +156,7 @@ struct WelcomeView: View {
             if step != .intro {
                 Button("Back") { step = Step(rawValue: step.rawValue - 1) ?? .intro }
             }
-            Button(primaryTitle, action: advance)
+            Button(L10n.text(primaryTitle), action: advance)
                 .keyboardShortcut(.defaultAction)
                 .buttonStyle(.borderedProminent)
         }
@@ -193,8 +193,8 @@ private struct Feature: View {
                 .foregroundStyle(.tint)
                 .frame(width: 32)
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.headline)
-                Text(detail).foregroundStyle(.secondary)
+                Text(L10n.text(title)).font(.headline)
+                Text(L10n.text(detail)).foregroundStyle(.secondary)
             }
         }
     }

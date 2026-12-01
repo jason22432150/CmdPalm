@@ -7,12 +7,12 @@ enum SettingsTab: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .general: "General"
-        case .phone: "Phone Setup"
-        case .devices: "Devices"
-        case .deck: "Deck"
-        case .advanced: "Advanced"
-        case .about: "About"
+        case .general: L10n.text("General")
+        case .phone: L10n.text("Phone Setup")
+        case .devices: L10n.text("Devices")
+        case .deck: L10n.text("Deck")
+        case .advanced: L10n.text("Advanced")
+        case .about: L10n.text("About")
         }
     }
 
@@ -117,8 +117,8 @@ struct DescribedToggle: View {
     var body: some View {
         Toggle(isOn: $isOn) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                Text(detail)
+                Text(L10n.text(title))
+                Text(L10n.text(detail))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -141,12 +141,12 @@ struct PermissionRow: View {
                 Label("Allowed", systemImage: "checkmark.circle.fill")
                     .foregroundStyle(.green)
             } else {
-                Button(action, action: perform)
+                Button(L10n.text(action), action: perform)
             }
         } label: {
             VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                Text(detail)
+                Text(L10n.text(title))
+                Text(L10n.text(detail))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)

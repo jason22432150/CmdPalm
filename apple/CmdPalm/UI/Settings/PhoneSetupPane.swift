@@ -305,7 +305,7 @@ private struct EncryptedConnectionSection: View {
             AppActivation.shared.present {
                 let alert = NSAlert()
                 alert.alertStyle = .warning
-                alert.messageText = "Certificate Unavailable"
+                alert.messageText = L10n.text("Certificate Unavailable")
                 alert.informativeText = "CmdPalm’s certificate could not be loaded right now. Wait for CmdPalm to finish starting or check Encrypted Connection settings, then try again."
                 alert.runModal()
             }

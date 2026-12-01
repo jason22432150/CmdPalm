@@ -201,7 +201,7 @@ struct AddressRow: View {
             }
             .buttonStyle(.borderless)
             .help("Copy address")
-            .accessibilityLabel(copied ? "Copied" : "Copy address")
+            .accessibilityLabel(L10n.text(copied ? "Copied" : "Copy address"))
         }
     }
 }

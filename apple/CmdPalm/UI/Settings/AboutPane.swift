@@ -91,7 +91,7 @@ struct AboutPane: View {
         Button {
             openURL(url)
         } label: {
-            Label(title, systemImage: symbol)
+            Label(L10n.text(title), systemImage: symbol)
                 .fixedSize()
         }
         .glassButtonStyle()

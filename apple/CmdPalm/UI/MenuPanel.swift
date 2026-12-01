@@ -148,7 +148,7 @@ struct MenuPanel: View {
                 Button {
                     showPairing.toggle()
                 } label: {
-                    Label(showPairing ? "Hide QR Code" : "Pair Another", systemImage: showPairing ? "chevron.up" : "plus")
+                    Label(L10n.text(showPairing ? "Hide QR Code" : "Pair Another"), systemImage: showPairing ? "chevron.up" : "plus")
                         .labelStyle(.titleAndIcon)
                 }
                 .buttonStyle(.borderless)
@@ -215,7 +215,7 @@ struct Callout<Actions: View>: View {
                 .foregroundStyle(tint)
                 .frame(width: 20)
             VStack(alignment: .leading, spacing: 4) {
-                Text(title)
+                Text(L10n.text(title))
                     .font(.callout.weight(.semibold))
                     .fixedSize(horizontal: false, vertical: true)
                 if let message {

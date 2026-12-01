@@ -85,7 +85,7 @@ struct MenuRowLabel: View {
                 .symbolRenderingMode(.hierarchical)
                 .foregroundStyle(.secondary)
                 .frame(width: 16)
-            Text(title)
+            Text(L10n.text(title))
             Spacer(minLength: 8)
             if let shortcut {
                 Text(shortcut)
@@ -102,7 +102,7 @@ struct MenuSectionHeader<Accessory: View>: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline) {
-            Text(title)
+            Text(L10n.text(title))
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(.secondary)
                 .accessibilityAddTraits(.isHeader)

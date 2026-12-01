@@ -133,7 +133,7 @@ private struct TrustedDeviceRow: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .top, spacing: 10) {
                 DeviceIcon(model: device.model, online: session != nil)
-                    .help(session != nil ? "Connected" : "Not connected")
+                    .help(L10n.text(session != nil ? "Connected" : "Not connected"))
                 VStack(alignment: .leading, spacing: 3) {
                     nameField
                     Text(detail)
@@ -239,7 +239,7 @@ private struct DeviceScreenAccessRow: View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Allow screen mirroring")
-                Text(temporary ? "For this connection only" : (allowed ? "Allowed when screen mirroring is on" : "Screen mirroring is off for this device"))
+                Text(L10n.text(temporary ? "For this connection only" : (allowed ? "Allowed when screen mirroring is on" : "Screen mirroring is off for this device")))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
