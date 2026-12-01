@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/lib/i18n'
 import { ArrowLeft, ArrowRight, Copy, Minus, Plus, Trash2 } from '@lucide/vue'
 import { computed, ref } from 'vue'
 import { canResize, keyboards, LIMITS, type CustomKeyboard } from '@/lib/customKeyboards'
@@ -55,9 +56,9 @@ function duplicate() {
 </script>
 
 <template>
-  <Sheet title="Keyboard" @close="close">
+  <Sheet :title="t('Keyboard')" @close="close">
     <label class="block py-2">
-      <span class="text-[13px] text-muted">Name</span>
+      <span class="text-[13px] text-muted">{{ t('Name') }}</span>
       <input
         v-model="name"
         :maxlength="LIMITS.name"
@@ -68,7 +69,7 @@ function duplicate() {
     </label>
 
     <div v-for="s in steppers" :key="s.axis" class="flex items-center justify-between py-3">
-      <span class="text-[15px]">{{ s.label }}</span>
+      <span class="text-[15px]">{{ t(s.label) }}</span>
       <div class="flex items-center gap-3">
         <button
           type="button"
@@ -95,14 +96,14 @@ function duplicate() {
       Move or delete the keys in the last {{ blocked === 'cols' ? 'column' : 'row' }} first.
     </p>
 
-    <Toggle v-model="board.trackpad" label="Trackpad" hint="Show a trackpad beside the keys, for moving the pointer while you hold them." />
+    <Toggle v-model="board.trackpad" :label="t('Trackpad')" :hint="t('Show a trackpad beside the keys, for moving the pointer while you hold them.')" />
 
     <div v-if="keyboards.boards.length > 1" class="flex gap-2 py-3">
       <button type="button" class="flex h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-surface-2 text-[14px] disabled:opacity-40" :disabled="index <= 0" @click="move(-1)">
-        <ArrowLeft :size="16" /> Move left
+        <ArrowLeft :size="16" /> {{ t('Move left') }}
       </button>
       <button type="button" class="flex h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-surface-2 text-[14px] disabled:opacity-40" :disabled="index < 0 || index >= keyboards.boards.length - 1" @click="move(1)">
-        Move right <ArrowRight :size="16" />
+        {{ t('Move right') }} <ArrowRight :size="16" />
       </button>
     </div>
 
@@ -113,7 +114,7 @@ function duplicate() {
         :disabled="keyboards.boards.length >= LIMITS.boards"
         @click="duplicate"
       >
-        <Copy :size="16" /> Duplicate
+        <Copy :size="16" /> {{ t('Duplicate') }}
       </button>
       <button
         v-if="keyboards.boards.length > 1"
@@ -123,10 +124,10 @@ function duplicate() {
         @click="confirming ? emit('remove') : (confirming = true)"
       >
         <Trash2 :size="16" />
-        {{ confirming ? 'Tap again to delete' : 'Delete' }}
+        {{ confirming ? t('Tap again to delete') : t('Delete') }}
       </button>
     </div>
 
-    <button type="button" class="mt-2 h-12 w-full rounded-2xl bg-accent text-[16px] font-semibold text-accent-text" @click="close">Done</button>
+    <button type="button" class="mt-2 h-12 w-full rounded-2xl bg-accent text-[16px] font-semibold text-accent-text" @click="close">{{ t('Done') }}</button>
   </Sheet>
 </template>

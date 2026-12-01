@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/lib/i18n'
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ClipboardPaste, CornerDownLeft, Delete, Eraser, Mic, Send, Square } from '@lucide/vue'
 import { computed, onBeforeUnmount, onDeactivated, ref } from 'vue'
 import { onMessage, state } from '@/lib/connection'
@@ -223,7 +224,7 @@ defineExpose({ focus: () => field.value?.focus() })
       <div v-if="voice.active || voice.partial || voice.error" class="flex items-center gap-2 px-3 pt-2.5 text-[13px]" aria-live="polite">
         <span v-if="voice.active" class="size-2 shrink-0 rounded-full bg-bad" :style="{ transform: `scale(${1 + voice.level * 2.5})` }" />
         <span v-if="voice.error" class="text-bad">{{ voice.error }}</span>
-        <span v-else class="truncate text-muted">{{ voice.partial || 'Listening…' }}</span>
+        <span v-else class="truncate text-muted">{{ voice.partial || t('Listening…') }}</span>
       </div>
       <textarea
         ref="field"
@@ -236,7 +237,7 @@ defineExpose({ focus: () => field.value?.focus() })
         spellcheck="true"
         :placeholder="live ? 'Type here — it appears on the Mac as you type' : 'Type, then send to the Mac'"
         class="block max-h-40 min-h-16 w-full resize-none bg-transparent px-3 py-2.5 text-[16px] leading-snug outline-none placeholder:text-faint"
-        aria-label="Text to type on the Mac"
+        :aria-label="t('Text to type on the Mac')"
         @input="syncLive"
         @beforeinput="onBeforeInput"
         @keydown="onKeydown"
@@ -252,18 +253,18 @@ defineExpose({ focus: () => field.value?.focus() })
           :aria-pressed="live"
           @click="toggleLive"
         >
-          Live
+          {{ t('Live') }}
         </button>
         <button
           v-if="canPaste"
           type="button"
           class="grid size-8 place-items-center rounded-full text-muted"
-          aria-label="Paste the phone clipboard on the Mac"
+          :aria-label="t('Paste the phone clipboard on the Mac')"
           @click="pasteFromPhone"
         >
           <ClipboardPaste :size="17" />
         </button>
-        <button v-if="text" type="button" class="grid size-8 place-items-center rounded-full text-muted" aria-label="Clear the field (keeps the Mac’s text)" @click="reset">
+        <button v-if="text" type="button" class="grid size-8 place-items-center rounded-full text-muted" :aria-label="t('Clear the field (keeps the Mac’s text)')" @click="reset">
           <Eraser :size="17" />
         </button>
         <span class="flex-1" />
@@ -272,7 +273,7 @@ defineExpose({ focus: () => field.value?.focus() })
           type="button"
           class="grid size-9 place-items-center rounded-full transition-colors"
           :class="voice.active ? 'bg-bad text-white' : 'bg-surface-3 text-text'"
-          :aria-label="voice.active ? 'Stop dictation' : 'Dictate'"
+          :aria-label="voice.active ? t('Stop dictation') : t('Dictate')"
           @click="toggleVoice"
         >
           <Square v-if="voice.active" :size="14" fill="currentColor" />
@@ -283,7 +284,7 @@ defineExpose({ focus: () => field.value?.focus() })
           type="button"
           class="grid size-9 place-items-center rounded-full bg-accent text-accent-text disabled:opacity-40"
           :disabled="!text"
-          aria-label="Type on the Mac"
+          :aria-label="t('Type on the Mac')"
           @click="submit()"
         >
           <Send :size="17" />

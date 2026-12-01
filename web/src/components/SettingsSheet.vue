@@ -151,7 +151,7 @@ const times = (v: number) => `${v.toFixed(1)}×`
         <div class="min-w-0 flex-1">
           <div class="truncate text-[16px] font-semibold">{{ state.hostName || 'Mac' }}</div>
           <div class="text-[13px] text-muted">
-            CmdPalm {{ state.hostVersion }} · {{ state.status === 'connected' ? `Connected · ${state.latency || '<1'} ms` : t('Reconnecting…') }}
+            CmdPalm {{ state.hostVersion }} · {{ state.status === 'connected' ? `${t('Connected')} · ${state.latency || '<1'} ms` : t('Reconnecting…') }}
           </div>
         </div>
         <span
@@ -163,8 +163,7 @@ const times = (v: number) => `${v.toFixed(1)}×`
         </span>
       </div>
       <p v-if="!secure" class="pb-3 text-[13px] leading-snug text-muted">
-        Others on this Wi-Fi could see what you type. To set up the encrypted connection, open CmdPalm’s settings on the Mac and
-        choose <b>Phone Setup → Encrypted Connection</b>. Dictation and some phone features need it too.
+        {{ t('Others on this Wi-Fi could see what you type. To set up the encrypted connection, open CmdPalm’s settings on the Mac and choose') }} <b>{{ t('Phone Setup → Encrypted Connection') }}</b>{{ t('. Dictation and some phone features need it too.') }}
       </p>
     </section>
 
@@ -376,7 +375,7 @@ const times = (v: number) => `${v.toFixed(1)}×`
               class="flex min-h-13 w-full items-center gap-2 border-t border-line py-2 text-left first:border-t-0"
               @click="editGesture(fingers, s.slot, `${fingers === 3 ? 'Three' : 'Four'}-finger ${s.label.toLowerCase()}`)"
             >
-              <span class="flex-1 text-[15px]">{{ s.label }}</span>
+              <span class="flex-1 text-[15px]">{{ t(s.label) }}</span>
               <span class="max-w-[55%] text-right text-[13px] leading-snug text-muted">
                 {{ describe(mapFor(fingers)[s.slot], labels, appNames) }}
               </span>
@@ -399,7 +398,7 @@ const times = (v: number) => `${v.toFixed(1)}×`
               ]"
             />
             <p class="pb-2 text-[13px] leading-snug text-muted">
-              Auto uses the phone keyboard on small screens and the Mac layout where it fits. Create your own layouts in Keyboard → Custom.
+              {{ t('Auto uses the phone keyboard on small screens and the Mac layout where it fits. Create your own layouts in Keyboard → Custom.') }}
             </p>
             <Segmented
               v-model="settings.functionRow"
@@ -451,13 +450,13 @@ const times = (v: number) => `${v.toFixed(1)}×`
               ]"
             />
             <p class="pb-3 text-[13px] leading-snug text-muted">
-              Characters works almost everywhere. Use Key presses for games and remote desktops, or Paste for very long text.
+              {{ t('Characters works almost everywhere. Use Key presses for games and remote desktops, or Paste for very long text.') }}
             </p>
           </section>
         </template>
 
         <template v-else-if="feature === 'display'">
-          <p class="intro">Choose how to view your Mac screen. Start viewing and choose a monitor in the Display tab.</p>
+          <p class="intro">{{ t('Choose how to view your Mac screen. Start viewing and choose a monitor in the Display tab.') }}</p>
           <DisplayPreferences @quality="quality" />
         </template>
 
@@ -470,13 +469,12 @@ const times = (v: number) => `${v.toFixed(1)}×`
             </p>
           </section>
           <p class="mt-4 text-[13px] leading-relaxed text-muted">
-            To add or arrange shortcuts, open Deck and tap Edit. Deck pages are shared across devices paired with this Mac; button size is set
-            separately here.
+            {{ t('To add or arrange shortcuts, open Deck and tap Edit. Deck pages are shared across devices paired with this Mac; button size is set separately here.') }}
           </p>
         </template>
       </section>
     </div>
-    <h3 class="section">This {{ deviceModel() }}</h3>
+    <h3 class="section">{{ t('This {device}', { device: deviceModel() }) }}</h3>
     <section class="card">
       <div v-if="!display.standalone" class="border-b border-line py-3">
         <p class="text-[13px] leading-snug text-muted">{{ installHint() }}</p>
@@ -488,7 +486,7 @@ const times = (v: number) => `${v.toFixed(1)}×`
           <button v-if="canFullscreen()" type="button" class="pill" @click="toggleFullscreen">
             <Minimize v-if="display.fullscreen" :size="15" />
             <Maximize v-else :size="15" />
-            {{ display.fullscreen ? 'Exit full screen' : 'Full screen' }}
+            {{ display.fullscreen ? t('Exit full screen') : t('Full screen') }}
           </button>
         </div>
       </div>
@@ -517,7 +515,7 @@ const times = (v: number) => `${v.toFixed(1)}×`
         <Toggle
           v-model="settings.haptics"
           :label="t('Haptic feedback')"
-          :hint="switchOnly ? 'iPhone plays haptics when you tap, not while you swipe or hold.' : undefined"
+          :hint="switchOnly ? t('iPhone plays haptics when you tap, not while you swipe or hold.') : undefined"
         />
         <Toggle
           v-if="settings.haptics"
@@ -588,7 +586,7 @@ const times = (v: number) => `${v.toFixed(1)}×`
     </section>
     <p class="py-6 text-center text-[12px] leading-relaxed text-muted">
       <a href="https://cmdpalm.app" target="_blank" rel="noopener" class="underline underline-offset-2">CmdPalm</a>
-      is free and open source under the
+      {{ t('is free and open source under the') }}
       <a href="https://github.com/rahatsagor/CmdPalm/blob/main/LICENSE" target="_blank" rel="noopener" class="underline underline-offset-2">
         GNU AGPL v3.
       </a>
@@ -596,7 +594,7 @@ const times = (v: number) => `${v.toFixed(1)}×`
 
     <CopySettingsSheet v-if="showCopy" @close="showCopy = false" />
     <BackupSheet v-if="showBackup" @close="showBackup = false" />
-    <Sheet v-if="gesture" :title="gesture.label" @close="gesture = null">
+    <Sheet v-if="gesture" :title="t(gesture.label)" @close="gesture = null">
       <template #actions>
         <button
           type="button"
@@ -613,7 +611,7 @@ const times = (v: number) => `${v.toFixed(1)}×`
         @update:model-value="(on) => gesture && (gesture.draft = on ? { kind: 'system', name: 'missionControl' } : null)"
       />
       <ActionEditor v-if="gesture.draft" v-model="gesture.draft" class="mt-2" />
-      <p v-if="gestureProblem" class="mt-2 text-[13px] text-bad">{{ gestureProblem }}</p>
+      <p v-if="gestureProblem" class="mt-2 text-[13px] text-bad">{{ t(gestureProblem) }}</p>
     </Sheet>
   </Sheet>
 </template>

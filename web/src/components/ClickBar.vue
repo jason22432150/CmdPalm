@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/lib/i18n'
 import { onBeforeUnmount, onDeactivated, ref } from 'vue'
 import { haptic, holdPointer } from '@/lib/haptics'
 import { onPageHidden } from '@/lib/heldPointers'
@@ -65,7 +66,7 @@ function onClick(button: MouseButton, event: MouseEvent) {
       @keydown.space.prevent="click(button)"
       @contextmenu.prevent
     >
-      <span>{{ button === 'left' ? 'Click' : 'Right-click' }}</span>
+      <span>{{ button === 'left' ? t('Click') : t('Right-click') }}</span>
       <HapticSwitch />
     </label>
   </div>

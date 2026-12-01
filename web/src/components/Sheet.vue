@@ -5,6 +5,7 @@ const FOCUSABLE = 'a[href], button:not(:disabled), input:not(:disabled), select:
 </script>
 
 <script setup lang="ts">
+import { t } from '@/lib/i18n'
 import { X } from '@lucide/vue'
 import { onBeforeMount, onBeforeUnmount, onMounted, ref } from 'vue'
 import { isTextField } from '@/lib/text'
@@ -108,7 +109,7 @@ onBeforeUnmount(() => {
             v-if="closable"
             type="button"
             class="grid size-11 shrink-0 place-items-center rounded-full bg-surface-3 text-muted active:scale-95"
-            aria-label="Close"
+            :aria-label="t('Close')"
             @click="emit('close')"
           >
             <X :size="17" />

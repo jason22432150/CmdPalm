@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/lib/i18n'
 import { CircleAlert, Info, TriangleAlert } from '@lucide/vue'
 import { dismiss, state } from '@/lib/connection'
 </script>
@@ -19,7 +20,7 @@ import { dismiss, state } from '@/lib/connection'
         <CircleAlert v-if="notice.level === 'error'" :size="18" class="mt-px shrink-0 text-bad" />
         <TriangleAlert v-else-if="notice.level === 'warning'" :size="18" class="mt-px shrink-0 text-warn" />
         <Info v-else :size="18" class="mt-px shrink-0 text-muted" />
-        <span>{{ notice.message }}</span>
+        <span>{{ t(notice.message) }}</span>
       </button>
     </TransitionGroup>
   </div>

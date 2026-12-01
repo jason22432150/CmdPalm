@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/lib/i18n'
 import { ArrowDown, ArrowUp, ChevronDown, Plus, Trash2, TriangleAlert } from '@lucide/vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { appNames, loadApps } from '@/lib/apps'
@@ -106,7 +107,7 @@ const kindOf = (step: Action) => ACTION_KINDS.find((k) => k.kind === step.kind)
         @click="setKind(k.kind)"
       >
         <component :is="symbol(k.symbol)" :size="15" />
-        {{ k.label }}
+        {{ t(k.label) }}
       </button>
     </div>
 
@@ -119,7 +120,7 @@ const kindOf = (step: Action) => ACTION_KINDS.find((k) => k.kind === step.kind)
 
       <div v-else-if="model.kind === 'system'" class="space-y-3">
         <div v-for="[group, items] in systemGroups" :key="group">
-          <div class="mb-1.5 text-[12px] font-medium tracking-wide text-muted uppercase">{{ group }}</div>
+          <div class="mb-1.5 text-[12px] font-medium tracking-wide text-muted uppercase">{{ t(group) }}</div>
           <div class="grid grid-cols-2 gap-1.5">
             <button
               v-for="item in items"
@@ -130,7 +131,7 @@ const kindOf = (step: Action) => ACTION_KINDS.find((k) => k.kind === step.kind)
               @click="patch({ name: item.value as SystemAction })"
             >
               <component :is="symbol(item.symbol)" :size="16" class="shrink-0" />
-              <span class="truncate">{{ item.label }}</span>
+              <span class="truncate">{{ t(item.label) }}</span>
             </button>
           </div>
         </div>
@@ -138,7 +139,7 @@ const kindOf = (step: Action) => ACTION_KINDS.find((k) => k.kind === step.kind)
 
       <div v-else-if="model.kind === 'media'" class="space-y-3">
         <div v-for="[group, items] in mediaGroups" :key="group">
-          <div class="mb-1.5 text-[12px] font-medium tracking-wide text-muted uppercase">{{ group }}</div>
+          <div class="mb-1.5 text-[12px] font-medium tracking-wide text-muted uppercase">{{ t(group) }}</div>
           <div class="grid grid-cols-2 gap-1.5">
             <button
               v-for="item in items"
@@ -149,7 +150,7 @@ const kindOf = (step: Action) => ACTION_KINDS.find((k) => k.kind === step.kind)
               @click="patch({ key: item.value as MediaKey })"
             >
               <component :is="symbol(item.symbol)" :size="16" class="shrink-0" />
-              <span class="truncate">{{ item.label }}</span>
+              <span class="truncate">{{ t(item.label) }}</span>
             </button>
           </div>
         </div>
@@ -164,7 +165,7 @@ const kindOf = (step: Action) => ACTION_KINDS.find((k) => k.kind === step.kind)
         >
           <AppIcon :id="model.id" :size="36" />
           <span class="min-w-0 flex-1 truncate text-[15px]">{{ appName }}</span>
-          <span class="text-[13px] text-accent">Change</span>
+          <span class="text-[13px] text-accent">{{ t('Change') }}</span>
         </button>
         <AppPicker
           v-else
@@ -178,13 +179,13 @@ const kindOf = (step: Action) => ACTION_KINDS.find((k) => k.kind === step.kind)
         />
         <Segmented
           class="mt-2"
-          label="When tapped"
+          :label="t('When tapped')"
           :model-value="model.op ?? 'toggle'"
           :options="[
-            { value: 'toggle', label: 'Show / hide' },
-            { value: 'open', label: 'Open' },
-            { value: 'hide', label: 'Hide' },
-            { value: 'quit', label: 'Quit' },
+            { value: 'toggle', label: t('Show / hide') },
+            { value: 'open', label: t('Open') },
+            { value: 'hide', label: t('Hide') },
+            { value: 'quit', label: t('Quit') },
           ]"
           @update:model-value="(op: AppOp) => patch({ op })"
         />
@@ -195,11 +196,11 @@ const kindOf = (step: Action) => ACTION_KINDS.find((k) => k.kind === step.kind)
           :value="model.text"
           rows="4"
           :maxlength="LIMITS.text"
-          placeholder="Text to type on the Mac"
+          :placeholder="t('Text to type on the Mac')"
           class="w-full resize-none rounded-xl border border-line bg-surface-2 p-3 text-[15px] outline-none focus:border-accent"
           @input="patch({ text: ($event.target as HTMLTextAreaElement).value })"
         />
-        <Toggle :model-value="!!model.enter" label="Press Return afterwards" @update:model-value="(enter) => patch({ enter })" />
+        <Toggle :model-value="!!model.enter" :label="t('Press Return afterwards')" @update:model-value="(enter) => patch({ enter })" />
       </div>
 
       <label v-else-if="model.kind === 'url'" class="block">
@@ -213,18 +214,18 @@ const kindOf = (step: Action) => ACTION_KINDS.find((k) => k.kind === step.kind)
           class="h-11 w-full rounded-xl border border-line bg-surface-2 px-3 text-[15px] outline-none focus:border-accent"
           @input="patch({ url: ($event.target as HTMLInputElement).value })"
         />
-        <span class="mt-1.5 block text-[13px] text-muted">Opens in the Mac’s default app for the link. App links like <code>obsidian://</code> work too.</span>
+        <span class="mt-1.5 block text-[13px] text-muted">{{ t('Opens in the Mac’s default app for the link. App links like') }} <code>obsidian://</code> {{ t('work too.') }}</span>
       </label>
 
       <label v-else-if="model.kind === 'shortcut'" class="block">
         <input
           :value="model.name"
-          placeholder="Shortcut name"
+          :placeholder="t('Shortcut name')"
           autocomplete="off"
           class="h-11 w-full rounded-xl border border-line bg-surface-2 px-3 text-[15px] outline-none focus:border-accent"
           @input="patch({ name: ($event.target as HTMLInputElement).value })"
         />
-        <span class="mt-1.5 block text-[13px] text-muted">The exact name of a shortcut in the Mac’s Shortcuts app.</span>
+        <span class="mt-1.5 block text-[13px] text-muted">{{ t('The exact name of a shortcut in the Mac’s Shortcuts app.') }}</span>
       </label>
 
       <div v-else-if="model.kind === 'shell'">
@@ -240,33 +241,33 @@ const kindOf = (step: Action) => ACTION_KINDS.find((k) => k.kind === step.kind)
         />
         <p class="mt-1.5 flex gap-2 text-[13px] leading-snug text-warn">
           <TriangleAlert :size="15" class="mt-px shrink-0" />
-          Runs with your user’s permissions through zsh. Only add commands you understand.
+          {{ t('Runs with your user’s permissions through zsh. Only add commands you understand.') }}
         </p>
         <p class="mt-1.5 text-[13px] leading-snug text-muted">
-          Quotes and dashes stay plain, as the shell needs them. If the command fails, the button shows why.
+          {{ t('Quotes and dashes stay plain, as the shell needs them. If the command fails, the button shows why.') }}
         </p>
       </div>
 
       <div v-else-if="model.kind === 'mouse'">
         <Segmented
-          label="Button"
+          :label="t('Button')"
           :model-value="model.button"
           :options="[
-            { value: 'left', label: 'Left' },
-            { value: 'right', label: 'Right' },
-            { value: 'middle', label: 'Middle' },
-            { value: 'back', label: 'Back' },
-            { value: 'forward', label: 'Forward' },
+            { value: 'left', label: t('Left') },
+            { value: 'right', label: t('Right') },
+            { value: 'middle', label: t('Middle') },
+            { value: 'back', label: t('Back') },
+            { value: 'forward', label: t('Forward') },
           ]"
           @update:model-value="(button: MouseButton) => patch({ button })"
         />
         <Segmented
-          label="Clicks"
+          :label="t('Clicks')"
           :model-value="String(model.clicks ?? 1)"
           :options="[
-            { value: '1', label: 'Single' },
-            { value: '2', label: 'Double' },
-            { value: '3', label: 'Triple' },
+            { value: '1', label: t('Single') },
+            { value: '2', label: t('Double') },
+            { value: '3', label: t('Triple') },
           ]"
           @update:model-value="(clicks: string) => patch({ clicks: Number(clicks) })"
         />
@@ -274,7 +275,7 @@ const kindOf = (step: Action) => ACTION_KINDS.find((k) => k.kind === step.kind)
 
       <label v-else-if="model.kind === 'delay'" class="block py-2">
         <span class="flex justify-between text-[15px]">
-          <span>Wait</span>
+          <span>{{ t('Wait') }}</span>
           <span class="text-muted tabular-nums">{{ model.ms < 1000 ? `${model.ms} ms` : `${(model.ms / 1000).toFixed(1)} s` }}</span>
         </span>
         <input
@@ -290,7 +291,7 @@ const kindOf = (step: Action) => ACTION_KINDS.find((k) => k.kind === step.kind)
       </label>
 
       <div v-else-if="model.kind === 'sequence'" class="space-y-1.5">
-        <p class="pb-1 text-[13px] text-muted">Steps run in order. Add short waits between steps for apps that need time to react.</p>
+        <p class="pb-1 text-[13px] text-muted">{{ t('Steps run in order. Add short waits between steps for apps that need time to react.') }}</p>
         <div v-for="(step, i) in steps" :key="i" class="overflow-hidden rounded-2xl border border-line bg-surface-2">
           <div class="flex items-center gap-2 px-3 py-2">
             <span class="w-5 text-[12px] text-faint tabular-nums">{{ i + 1 }}</span>
@@ -299,19 +300,19 @@ const kindOf = (step: Action) => ACTION_KINDS.find((k) => k.kind === step.kind)
               <span class="truncate text-[14px]">{{ describe(step, labels, appNames) }}</span>
               <ChevronDown :size="15" class="shrink-0 text-faint transition-transform" :class="openStep === i && 'rotate-180'" />
             </button>
-            <button type="button" class="grid size-7 place-items-center text-muted disabled:opacity-30" :disabled="i === 0" aria-label="Move up" @click="moveStep(i, -1)">
+            <button type="button" class="grid size-7 place-items-center text-muted disabled:opacity-30" :disabled="i === 0" :aria-label="t('Move up')" @click="moveStep(i, -1)">
               <ArrowUp :size="15" />
             </button>
             <button
               type="button"
               class="grid size-7 place-items-center text-muted disabled:opacity-30"
               :disabled="i === steps.length - 1"
-              aria-label="Move down"
+              :aria-label="t('Move down')"
               @click="moveStep(i, 1)"
             >
               <ArrowDown :size="15" />
             </button>
-            <button type="button" class="grid size-7 place-items-center text-bad" aria-label="Remove step" @click="removeStep(i)">
+            <button type="button" class="grid size-7 place-items-center text-bad" :aria-label="t('Remove step')" @click="removeStep(i)">
               <Trash2 :size="15" />
             </button>
           </div>
@@ -325,7 +326,7 @@ const kindOf = (step: Action) => ACTION_KINDS.find((k) => k.kind === step.kind)
           :disabled="steps.length >= LIMITS.steps"
           @click="addStep"
         >
-          <Plus :size="16" /> Add step
+          <Plus :size="16" /> {{ t('Add step') }}
         </button>
       </div>
     </div>

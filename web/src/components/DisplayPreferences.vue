@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/lib/i18n'
 import { Check } from '@lucide/vue'
 import { computed } from 'vue'
 import { state } from '@/lib/connection'
@@ -28,15 +29,15 @@ const qualities = [
   <Segmented
     v-if="showLayout"
     v-model="mode"
-    label="Controls with the display"
+    :label="t('Controls with the display')"
     :options="[
-      { value: 'view', label: 'View only' },
-      { value: 'trackpad', label: 'Trackpad' },
-      { value: 'keyboard', label: 'Keyboard' },
+      { value: 'view', label: t('View only') },
+      { value: 'trackpad', label: t('Trackpad') },
+      { value: 'keyboard', label: t('Keyboard') },
     ]"
   />
   <fieldset class="mt-3 min-w-0">
-    <legend class="mb-2 text-[15px] font-medium">Viewing quality</legend>
+    <legend class="mb-2 text-[15px] font-medium">{{ t('Viewing quality') }}</legend>
     <button
       v-for="choice in qualities"
       :key="choice.value"
@@ -48,10 +49,10 @@ const qualities = [
       @click="emit('quality', choice.value)"
     >
       <span class="min-w-0 flex-1">
-        <span class="block text-[15px] font-medium">{{ choice.label }}</span>
-        <span class="mt-0.5 block text-[13px] leading-snug text-muted">{{ choice.detail }}</span>
+        <span class="block text-[15px] font-medium">{{ t(choice.label) }}</span>
+        <span class="mt-0.5 block text-[13px] leading-snug text-muted">{{ t(choice.detail) }}</span>
         <span v-if="choice.value === 'original' && !state.features.displayOriginal" class="mt-1 block text-[12px] text-muted">
-          Unavailable with this Mac’s current setup.
+          {{ t('Unavailable with this Mac’s current setup.') }}
         </span>
       </span>
       <Check v-if="settings.displayQuality === choice.value" :size="19" class="shrink-0 text-accent" aria-hidden="true" />
@@ -60,13 +61,13 @@ const qualities = [
   <RangeRow
     v-if="settings.displayControls !== 'view'"
     v-model="settings.displaySplit"
-    label="Preview space"
+    :label="t('Preview space')"
     :min="0.3"
     :max="0.7"
     :step="0.01"
     :format="(value) => `${Math.round(value * 100)}%`"
   />
   <p class="mt-3 text-[13px] leading-relaxed text-muted">
-    Pinch or drag a zoomed preview to look around. Use the trackpad or keyboard to control the Mac.
+    {{ t('Pinch or drag a zoomed preview to look around. Use the trackpad or keyboard to control the Mac.') }}
   </p>
 </template>
