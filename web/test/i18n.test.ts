@@ -9,6 +9,11 @@ describe('interface language', () => {
     expect(resolveLanguage('en', ['zh-TW'])).toBe('en')
     expect(resolveLanguage('zh-Hant-TW', ['en-US'])).toBe('zh-Hant-TW')
   })
+  it('falls back to English when browser language data is missing', () => {
+    expect(resolveLanguage('system')).toBe('en')
+    expect(resolveLanguage('system', [])).toBe('en')
+    expect(resolveLanguage('zh-Hant-TW')).toBe('zh-Hant-TW')
+  })
   it('translates labels, preserves unknown strings and interpolates names', () => {
     const previous = languagePreference.value
     try {

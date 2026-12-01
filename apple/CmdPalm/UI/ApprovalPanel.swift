@@ -95,7 +95,7 @@ private struct ApprovalPrompt: View {
                         .resizable()
                         .frame(width: 40, height: 40)
                     VStack(alignment: .leading, spacing: 3) {
-                        Text("Allow “\(request.deviceName)” to control this Mac?")
+                        Text(String(format: L10n.text("Allow “%@” to control this Mac?"), request.deviceName))
                             .font(.headline)
                             .fixedSize(horizontal: false, vertical: true)
                         Text(detail(request))
@@ -107,7 +107,7 @@ private struct ApprovalPrompt: View {
                 if host.refusedRemoteGrant { GrantRefusedCaption() }
                 HStack {
                     if waiting > 0 {
-                        Text("\(waiting) more waiting")
+                        Text(String(format: L10n.text("%d more waiting"), waiting))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
@@ -128,7 +128,7 @@ private struct ApprovalPrompt: View {
     }
 
     private func detail(_ request: ApprovalRequest) -> String {
-        let model = request.model.isEmpty ? "A device" : request.model
-        return "\(model) at \(request.address) wants to connect. Only allow devices you recognize."
+        let model = request.model.isEmpty ? L10n.text("A device") : request.model
+        return String(format: L10n.text("%@ at %@ wants to connect. Only allow devices you recognize."), model, request.address)
     }
 }

@@ -2,7 +2,7 @@ import { computed, ref, watchEffect } from 'vue'
 
 export type LanguagePreference = 'system' | 'en' | 'zh-Hant-TW'
 const storageKey = 'cmdpalm-language'
-export function resolveLanguage(preference: LanguagePreference, languages: readonly string[]): 'en' | 'zh-Hant-TW' {
+export function resolveLanguage(preference: LanguagePreference, languages: readonly string[] = []): 'en' | 'zh-Hant-TW' {
   if (preference !== 'system') return preference
   const first = languages[0]?.toLowerCase() ?? ''
   return /^zh-(?:hant(?:-|$)|tw(?:-|$)|hk(?:-|$)|mo(?:-|$))/.test(first) ? 'zh-Hant-TW' : 'en'
@@ -15,7 +15,7 @@ function savedLanguage(): LanguagePreference {
   return 'system'
 }
 export const languagePreference = ref<LanguagePreference>(savedLanguage())
-export const language = computed(() => resolveLanguage(languagePreference.value, navigator.languages))
+export const language = computed(() => resolveLanguage(languagePreference.value, navigator.languages?.length ? navigator.languages : navigator.language ? [navigator.language] : []))
 watchEffect(() => {
   document.documentElement.lang = language.value
   try { localStorage.setItem(storageKey, languagePreference.value) } catch { /* Keep the in-memory preference. */ }

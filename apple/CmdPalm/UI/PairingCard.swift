@@ -224,7 +224,7 @@ struct LinkAddressPicker: View {
                     picker($preferences.linkAddress)
                 }
             }
-            Text(hint)
+            Text(L10n.text(hint))
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -243,7 +243,7 @@ struct LinkAddressPicker: View {
     private func picker(_ selection: Binding<Preferences.LinkAddress>) -> some View {
         Picker("Address in the QR code", selection: selection) {
             ForEach(options) { option in
-                Text(option.title).tag(option)
+                Text(L10n.text(option.title)).tag(option)
             }
         }
         .pickerStyle(.segmented)

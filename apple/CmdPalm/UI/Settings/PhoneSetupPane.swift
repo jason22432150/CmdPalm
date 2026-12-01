@@ -85,7 +85,7 @@ private struct Step: View {
                 .foregroundStyle(.white)
                 .frame(width: 18, height: 18)
                 .background(.tint, in: Circle())
-            Text(text)
+            Text(L10n.text(text))
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -281,15 +281,15 @@ private struct EncryptedConnectionSection: View {
         switch platform {
         case .apple:
             [
-                "Scan the certificate code, or open \(link) in Safari, and tap Allow.",
-                "Open Settings → General → VPN & Device Management, choose the CmdPalm profile and tap Install.",
-                "Open Settings → General → About → Certificate Trust Settings and turn on CmdPalm.",
+                String(format: L10n.text("Scan the certificate code, or open %@ in Safari, and tap Allow."), link),
+                L10n.text("Open Settings → General → VPN & Device Management, choose the CmdPalm profile and tap Install."),
+                L10n.text("Open Settings → General → About → Certificate Trust Settings and turn on CmdPalm."),
             ]
         case .android:
             [
-                "Scan the certificate code, or open \(link) in Chrome, to download it.",
-                "Open Settings → Security → More security settings → Encryption & credentials → Install a certificate → CA certificate.",
-                "Choose the downloaded cmdpalm.crt file.",
+                String(format: L10n.text("Scan the certificate code, or open %@ in Chrome, to download it."), link),
+                L10n.text("Open Settings → Security → More security settings → Encryption & credentials → Install a certificate → CA certificate."),
+                L10n.text("Choose the downloaded cmdpalm.crt file."),
             ]
         }
     }
@@ -306,7 +306,7 @@ private struct EncryptedConnectionSection: View {
                 let alert = NSAlert()
                 alert.alertStyle = .warning
                 alert.messageText = L10n.text("Certificate Unavailable")
-                alert.informativeText = "CmdPalm’s certificate could not be loaded right now. Wait for CmdPalm to finish starting or check Encrypted Connection settings, then try again."
+                alert.informativeText = L10n.text("CmdPalm’s certificate could not be loaded right now. Wait for CmdPalm to finish starting or check Encrypted Connection settings, then try again.")
                 alert.runModal()
             }
             return

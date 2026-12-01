@@ -40,8 +40,8 @@ struct AppFoldersSection: View {
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
         panel.allowsMultipleSelection = true
-        panel.prompt = "Add"
-        panel.message = "Choose folders that contain apps."
+        panel.prompt = L10n.text("Add")
+        panel.message = L10n.text("Choose folders that contain apps.")
         panel.directoryURL = URL(fileURLWithPath: "/Volumes", isDirectory: true)
         guard panel.runModal() == .OK else { return }
         for url in panel.urls { preferences.addAppFolder(url) }
@@ -100,10 +100,10 @@ private struct FolderRow: View {
     private var detail: String {
         let shown = (path as NSString).abbreviatingWithTildeInPath
         switch count {
-        case nil: return "Not available. Connect the drive to list its apps. · \(shown)"
+        case nil: return String(format: L10n.text("Not available. Connect the drive to list its apps. · %@"), shown)
         case -1: return shown
-        case 1: return "1 app · \(shown)"
-        case let n?: return "\(n) apps · \(shown)"
+        case 1: return String(format: L10n.text("1 app · %@"), shown)
+        case let n?: return String(format: L10n.text("%d apps · %@"), n, shown)
         }
     }
 }

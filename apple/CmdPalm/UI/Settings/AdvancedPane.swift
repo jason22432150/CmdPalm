@@ -17,7 +17,7 @@ struct AdvancedPane: View {
                     }
                 }
                 if let pairing = host.pairing, host.isRunning, !pairing.addresses.isEmpty {
-                    LabeledContent(pairing.addresses.count == 1 ? "IP address" : "IP addresses") {
+                    LabeledContent(L10n.text(pairing.addresses.count == 1 ? "IP address" : "IP addresses")) {
                         Text(pairing.addresses.map { pairing.vpnAddresses.contains($0) ? "\($0) (VPN)" : $0 }.joined(separator: "\n"))
                             .font(.body.monospaced())
                             .multilineTextAlignment(.trailing)
@@ -90,7 +90,7 @@ struct AdvancedPane: View {
     private func exportTouchpadDiagnostics() {
         let json = host.touchpadDiagnosticsJSON()
         let panel = NSSavePanel()
-        panel.title = "Export CmdPalm Touchpad Diagnostics"
+        panel.title = L10n.text("Export CmdPalm Touchpad Diagnostics")
         panel.nameFieldStringValue = "cmdpalm-mac-touchpad-\(ISO8601DateFormatter().string(from: Date()).replacingOccurrences(of: ":", with: "-")).json"
         panel.canCreateDirectories = true
         if panel.runModal() == .OK, let url = panel.url {
@@ -104,10 +104,10 @@ struct AdvancedPane: View {
 
     private var statusText: String {
         switch host.status {
-        case .starting: "Starting…"
-        case .stopped: "Stopped"
-        case let .failed(message): "Couldn’t start: \(message)"
-        case let .running(port): host.paused ? "Paused on port \(String(port))" : "Running on port \(String(port))"
+        case .starting: L10n.text("Starting…")
+        case .stopped: L10n.text("Stopped")
+        case let .failed(message): String(format: L10n.text("Couldn’t start: %@"), message)
+        case let .running(port): String(format: L10n.text(host.paused ? "Paused on port %@" : "Running on port %@"), String(port))
         }
     }
 
