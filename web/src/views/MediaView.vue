@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/lib/i18n'
 import {
   FastForward, Lightbulb, LightbulbOff, Pause, Play, Rewind, SkipBack, SkipForward, Sun, SunDim, Volume1, Volume2, VolumeX,
 } from '@lucide/vue'
@@ -111,7 +112,7 @@ const extra = [
             item.key === 'playPause' ? 'size-24 bg-text text-bg' : 'size-16 bg-surface-3 text-text',
             held === item.key && 'scale-95 opacity-80',
           ]"
-          :aria-label="item.label"
+          :aria-label="t(item.label)"
           @pointerdown="down(item.key, $event)"
           @pointerup="up(item.key, $event)"
           @pointercancel="up(item.key, $event)"
@@ -130,7 +131,7 @@ const extra = [
             type="button"
             class="grid size-10 shrink-0 place-items-center rounded-full"
             :class="muted ? 'bg-bad/15 text-bad' : 'bg-surface-3 text-text'"
-            :aria-label="muted ? 'Unmute' : 'Mute'"
+            :aria-label="muted ? t('Unmute') : t('Mute')"
             :aria-pressed="muted"
             @click="toggleMute"
           >
@@ -145,7 +146,7 @@ const extra = [
             step="0.01"
             :value="local"
             :style="{ '--fill': `${local * 100}%` }"
-            aria-label="Volume"
+            :aria-label="t('Volume')"
             @pointerdown="dragging = true"
             @pointerup="dragging = false"
             @pointercancel="dragging = false"
@@ -157,7 +158,7 @@ const extra = [
               :key="key"
               type="button"
               class="h-10 flex-1 touch-none rounded-xl bg-surface-3 text-[18px]"
-              :aria-label="key === 'volumeUp' ? 'Volume up' : 'Volume down'"
+              :aria-label="key === 'volumeUp' ? t('Volume up') : t('Volume down')"
               @pointerdown="down(key, $event)"
               @pointerup="up(key, $event)"
               @pointercancel="up(key, $event)"
@@ -184,7 +185,7 @@ const extra = [
           @click="activate(item.key, $event)"
         >
           <component :is="item.icon" :size="19" class="shrink-0 text-muted" />
-          {{ item.label }}
+          {{ t(item.label) }}
         </button>
       </div>
     </div>

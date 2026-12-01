@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/lib/i18n'
 import { LocateFixed, Maximize, Minimize, Monitor, Play, RefreshCw, RotateCcw, Settings2, Square, ZoomIn, ZoomOut } from '@lucide/vue'
 import { computed, nextTick, onActivated, onBeforeUnmount, onDeactivated, onMounted, reactive, ref, watch } from 'vue'
 import DisplayPreferences from '@/components/DisplayPreferences.vue'
@@ -234,10 +235,10 @@ function up(event: PointerEvent) { pointers.delete(event.pointerId); beginGestur
         v-if="screen.displays.length > 1 || (screen.displays.length && !display)"
         :value="display ? settings.displayId : ''"
         class="h-11 min-w-0 flex-1 rounded-xl bg-surface-2 px-2 text-[14px] font-medium"
-        aria-label="Mac display"
+        :aria-label="t('Mac display')"
         @change="chooseDisplay(($event.target as HTMLSelectElement).value)"
       >
-        <option v-if="!display" value="" disabled>Choose a display</option>
+        <option v-if="!display" value="" disabled>{{ t("Choose a display") }}</option>
         <option v-for="source in screen.displays" :key="source.id" :value="source.id">{{ source.name }} · {{ source.width }} × {{ source.height }}</option>
       </select>
       <span v-else class="min-w-0 flex-1 truncate px-1 text-[14px] font-medium">{{ display?.name || 'Display' }}</span>
@@ -245,7 +246,7 @@ function up(event: PointerEvent) { pointers.delete(event.pointerId); beginGestur
         type="button"
         class="grid size-11 shrink-0 place-items-center rounded-xl text-muted active:bg-surface-3 disabled:opacity-40"
         :disabled="screen.status === 'loading' || connection.status !== 'connected'"
-        aria-label="Refresh displays"
+        :aria-label="t('Refresh displays')"
         @click="refreshDisplays"
       ><RefreshCw :size="17" :class="{ 'animate-spin': screen.status === 'loading' }" /></button>
       <button
@@ -253,14 +254,14 @@ function up(event: PointerEvent) { pointers.delete(event.pointerId); beginGestur
         type="button"
         class="flex h-11 shrink-0 items-center gap-1.5 rounded-xl bg-surface-3 px-3 text-[13px] font-semibold"
         @click="stopViewing()"
-      ><Square :size="14" />Stop</button>
+      ><Square :size="14" />{{ t("Stop") }}</button>
       <button
         v-else
         type="button"
         class="flex h-11 shrink-0 items-center gap-1.5 rounded-xl bg-accent px-3 text-[13px] font-semibold text-accent-text disabled:opacity-40"
         :disabled="!display || screen.status === 'loading' || connection.paused || connection.status !== 'connected'"
         @click="startViewing"
-      ><Play :size="15" />View</button>
+      ><Play :size="15" />{{ t("View") }}</button>
     </div>
 
     <div class="flex shrink-0 items-center gap-2">
@@ -268,12 +269,12 @@ function up(event: PointerEvent) { pointers.delete(event.pointerId); beginGestur
         v-model="mode"
         class="min-w-0 flex-1 py-0!"
         label=""
-        :options="[{ value: 'view', label: 'View' }, { value: 'trackpad', label: 'Trackpad' }, { value: 'keyboard', label: 'Keyboard' }]"
-        aria-label="Controls below the display"
+        :options="[{ value: 'view', label: t('View') }, { value: 'trackpad', label: t('Trackpad') }, { value: 'keyboard', label: t('Keyboard') }]"
+        :aria-label="t('Controls below the display')"
         :keyboard-navigation="false"
       />
-      <button v-if="live" type="button" class="grid size-11 shrink-0 place-items-center rounded-xl text-muted active:bg-surface-3" aria-label="Fullscreen display" @click="enterFullscreen" @keydown.enter.prevent="enterFullscreen" @keydown.space.prevent="enterFullscreen"><Maximize :size="19" /></button>
-      <button type="button" class="grid size-11 shrink-0 place-items-center rounded-xl text-muted active:bg-surface-3" aria-label="Display options" @click="options = true"><Settings2 :size="19" /></button>
+      <button v-if="live" type="button" class="grid size-11 shrink-0 place-items-center rounded-xl text-muted active:bg-surface-3" :aria-label="t('Fullscreen display')" @click="enterFullscreen" @keydown.enter.prevent="enterFullscreen" @keydown.space.prevent="enterFullscreen"><Maximize :size="19" /></button>
+      <button type="button" class="grid size-11 shrink-0 place-items-center rounded-xl text-muted active:bg-surface-3" :aria-label="t('Display options')" @click="options = true"><Settings2 :size="19" /></button>
     </div>
 
     <div ref="body" class="flex min-h-0 flex-1 gap-2" :class="wide ? 'flex-row' : 'flex-col'">
@@ -281,15 +282,15 @@ function up(event: PointerEvent) { pointers.delete(event.pointerId); beginGestur
         ref="displayArea"
         tabindex="-1"
         role="region"
-        :aria-label="fullView ? 'Fullscreen Mac display' : 'Mac display preview'"
+        :aria-label="fullView ? t('Fullscreen Mac display') : t('Mac display preview')"
         class="display-preview relative flex min-h-0 min-w-0 flex-col overflow-hidden bg-black"
         :class="fullView ? 'fixed! inset-0 z-[100] px-2 pt-[calc(env(safe-area-inset-top)+52px)] pb-[env(safe-area-inset-bottom)]' : 'rounded-2xl'"
         :style="fullView ? undefined : previewStyle"
       >
         <div v-if="fullView" class="absolute inset-x-2 top-[env(safe-area-inset-top)] flex h-12 items-center justify-between gap-2 text-white">
           <span class="min-w-0 truncate px-2 text-[13px]">{{ display?.name }}{{ screen.original ? ' · HD text · lossless' : '' }}</span>
-          <button type="button" class="flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-[13px]" @click="stopViewing()"><Square :size="15" />Stop</button>
-          <button type="button" class="flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-[13px]" @click="leaveFullscreen()"><Minimize :size="17" />Exit</button>
+          <button type="button" class="flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-[13px]" @click="stopViewing()"><Square :size="15" />{{ t("Stop") }}</button>
+          <button type="button" class="flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-[13px]" @click="leaveFullscreen()"><Minimize :size="17" />{{ t("Exit") }}</button>
         </div>
         <div
           ref="preview"
@@ -311,14 +312,14 @@ function up(event: PointerEvent) { pointers.delete(event.pointerId); beginGestur
           class="h-full w-full object-contain"
           :class="{ 'opacity-0': !live }"
           :style="{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})` }"
-          aria-label="Live view of the selected Mac display"
+          :aria-label="t('Live view of the selected Mac display')"
           @loadedmetadata="clampPan"
         />
         <canvas
           ref="picture"
           v-show="live && screen.original"
           role="img"
-          aria-label="Lossless HD view of the selected Mac display"
+          :aria-label="t('Lossless HD view of the selected Mac display')"
           class="h-full w-full object-contain"
           :style="{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})` }"
           @load="clampPan"
@@ -329,9 +330,9 @@ function up(event: PointerEvent) { pointers.delete(event.pointerId); beginGestur
           <template v-if="screen.canRequest && connection.status === 'connected' && !connection.paused">
             <button type="button" class="min-h-11 rounded-full bg-accent px-4 text-[13px] font-semibold text-accent-text disabled:opacity-50" :disabled="screen.accessState === 'pending'" @click="requestScreenAccess">{{ screen.accessState === 'pending' ? 'Waiting for the Mac…' : 'Ask Mac to allow viewing' }}</button>
             <p v-if="screen.accessMessage" class="max-w-sm text-[12px] leading-relaxed">{{ screen.accessMessage }}</p>
-            <button v-if="screen.accessState === 'pending'" type="button" class="min-h-11 px-3 text-[12px]" @click="cancelAccessRequest">Cancel request</button>
+            <button v-if="screen.accessState === 'pending'" type="button" class="min-h-11 px-3 text-[12px]" @click="cancelAccessRequest">{{ t("Cancel request") }}</button>
           </template>
-          <button v-if="screen.needsPlay" type="button" class="flex min-h-11 items-center gap-2 rounded-full bg-accent px-4 text-[13px] font-semibold text-accent-text" @click="playViewing"><Play :size="16" />Show display</button>
+          <button v-if="screen.needsPlay" type="button" class="flex min-h-11 items-center gap-2 rounded-full bg-accent px-4 text-[13px] font-semibold text-accent-text" @click="playViewing"><Play :size="16" />{{ t("Show display") }}</button>
         </div>
         <p v-if="live && screen.message" class="absolute top-2 right-2 left-2 rounded-lg bg-black/75 px-3 py-2 text-center text-[12px] text-white" role="status">{{ screen.message }}</p>
         </div>
@@ -340,13 +341,13 @@ function up(event: PointerEvent) { pointers.delete(event.pointerId); beginGestur
             type="button"
             class="flex min-h-11 items-center gap-1.5 rounded-xl bg-black/70 px-2.5 text-[12px] text-white disabled:opacity-40"
             :disabled="!connection.features.permission"
-            aria-label="Move the Mac pointer to this display"
+            :aria-label="t('Move the Mac pointer to this display')"
             @click="focusDisplay"
-          ><LocateFixed :size="16" /><span class="pointer-label">Pointer here</span></button>
+          ><LocateFixed :size="16" /><span class="pointer-label">{{ t("Pointer here") }}</span></button>
           <div class="flex items-center rounded-xl bg-black/70 text-white">
-            <button type="button" class="grid size-11 place-items-center disabled:opacity-30" aria-label="Zoom out preview" :disabled="zoom <= 1" @click="changeZoom(zoom / 1.4)"><ZoomOut :size="17" /></button>
-            <button type="button" class="grid h-11 min-w-10 place-items-center text-[12px] tabular-nums" aria-label="Fit display in preview" @click="resetZoom"><RotateCcw v-if="zoom > 1" :size="16" /><span v-else>Fit</span></button>
-            <button type="button" class="grid size-11 place-items-center disabled:opacity-30" aria-label="Zoom in preview" :disabled="zoom >= maxZoom" @click="changeZoom(zoom * 1.4)"><ZoomIn :size="17" /></button>
+            <button type="button" class="grid size-11 place-items-center disabled:opacity-30" :aria-label="t('Zoom out preview')" :disabled="zoom <= 1" @click="changeZoom(zoom / 1.4)"><ZoomOut :size="17" /></button>
+            <button type="button" class="grid h-11 min-w-10 place-items-center text-[12px] tabular-nums" :aria-label="t('Fit display in preview')" @click="resetZoom"><RotateCcw v-if="zoom > 1" :size="16" /><span v-else>{{ t("Fit") }}</span></button>
+            <button type="button" class="grid size-11 place-items-center disabled:opacity-30" :aria-label="t('Zoom in preview')" :disabled="zoom >= maxZoom" @click="changeZoom(zoom * 1.4)"><ZoomIn :size="17" /></button>
           </div>
         </div>
       </div>
@@ -357,13 +358,13 @@ function up(event: PointerEvent) { pointers.delete(event.pointerId); beginGestur
       <KeyboardView v-else-if="settings.displayControls === 'keyboard'" embedded :compact="controlsHeight < 240" class="min-h-0 min-w-0 flex-1" />
     </div>
 
-    <Sheet v-if="options" title="Display options" @close="options = false">
+    <Sheet v-if="options" :title="t('Display options')" @close="options = false">
       <div v-if="live && compactPreview" class="mb-4 flex items-center justify-between gap-2 rounded-2xl bg-surface-2 p-2">
-        <button type="button" class="flex min-h-11 items-center gap-1.5 rounded-xl px-2 text-[12px] disabled:opacity-40" :disabled="!connection.features.permission" @click="focusDisplay(); options = false"><LocateFixed :size="16" />Pointer here</button>
+        <button type="button" class="flex min-h-11 items-center gap-1.5 rounded-xl px-2 text-[12px] disabled:opacity-40" :disabled="!connection.features.permission" @click="focusDisplay(); options = false"><LocateFixed :size="16" />{{ t("Pointer here") }}</button>
         <div class="flex items-center">
-          <button type="button" class="grid size-11 place-items-center disabled:opacity-30" aria-label="Zoom out preview" :disabled="zoom <= 1" @click="changeZoom(zoom / 1.4)"><ZoomOut :size="17" /></button>
-          <button type="button" class="grid h-11 min-w-10 place-items-center text-[12px]" aria-label="Fit display in preview" @click="resetZoom">Fit</button>
-          <button type="button" class="grid size-11 place-items-center disabled:opacity-30" aria-label="Zoom in preview" :disabled="zoom >= maxZoom" @click="changeZoom(zoom * 1.4)"><ZoomIn :size="17" /></button>
+          <button type="button" class="grid size-11 place-items-center disabled:opacity-30" :aria-label="t('Zoom out preview')" :disabled="zoom <= 1" @click="changeZoom(zoom / 1.4)"><ZoomOut :size="17" /></button>
+          <button type="button" class="grid h-11 min-w-10 place-items-center text-[12px]" :aria-label="t('Fit display in preview')" @click="resetZoom">{{ t("Fit") }}</button>
+          <button type="button" class="grid size-11 place-items-center disabled:opacity-30" :aria-label="t('Zoom in preview')" :disabled="zoom >= maxZoom" @click="changeZoom(zoom * 1.4)"><ZoomIn :size="17" /></button>
         </div>
       </div>
       <DisplayPreferences :show-layout="false" @quality="quality" />

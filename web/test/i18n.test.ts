@@ -1,0 +1,25 @@
+import { describe, expect, it } from 'vitest'
+import { languagePreference, resolveLanguage, t } from '../src/lib/i18n'
+
+describe('interface language', () => {
+  it('uses Traditional Chinese for Traditional Chinese browser locales', () => {
+    expect(resolveLanguage('system', ['zh-TW'])).toBe('zh-Hant-TW')
+    expect(resolveLanguage('system', ['zh-Hant'])).toBe('zh-Hant-TW')
+    expect(resolveLanguage('system', ['zh-CN'])).toBe('en')
+    expect(resolveLanguage('en', ['zh-TW'])).toBe('en')
+    expect(resolveLanguage('zh-Hant-TW', ['en-US'])).toBe('zh-Hant-TW')
+  })
+  it('translates labels, preserves unknown strings and interpolates names', () => {
+    const previous = languagePreference.value
+    try {
+      languagePreference.value = 'zh-Hant-TW'
+      expect(t('Trackpad')).toBe('觸控板')
+      expect(t('Connect to {mac}', { mac: 'MacBook' })).toBe('連線至 MacBook')
+      expect(t('constructor')).toBe('constructor')
+      languagePreference.value = 'en'
+      expect(t('Trackpad')).toBe('Trackpad')
+    } finally {
+      languagePreference.value = previous
+    }
+  })
+})

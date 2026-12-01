@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/lib/i18n'
 import { computed, onMounted, ref, watch, watchEffect } from 'vue'
 import SettingsSheet from '@/components/SettingsSheet.vue'
 import SideRail from '@/components/SideRail.vue'
@@ -95,8 +96,8 @@ onMounted(() => {
             role="status"
           >
             <div>
-              <div class="text-[17px] font-semibold">Paused on the Mac</div>
-              <p class="mt-1 text-[14px] text-muted">Resume from the CmdPalm menu in the Mac’s menu bar.</p>
+              <div class="text-[17px] font-semibold">{{ t("Paused on the Mac") }}</div>
+              <p class="mt-1 text-[14px] text-muted">{{ t("Resume from the CmdPalm menu in the Mac’s menu bar.") }}</p>
             </div>
           </div>
           <OfflineView v-if="lost" :patience="0" class="absolute inset-0 z-20" />

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/lib/i18n'
 import { Check, LoaderCircle, Pencil, Plus, Redo2, Undo2 } from '@lucide/vue'
 import { computed, nextTick, onActivated, onBeforeUnmount, onDeactivated, onMounted, reactive, ref, watch } from 'vue'
 import PageEditor from '@/components/PageEditor.vue'
@@ -402,12 +403,12 @@ const dragged = computed(() => (press.value?.moved && editing.value ? pageById(p
 <template>
   <div class="flex h-full flex-col">
     <div class="flex items-center gap-2 px-3 pt-1 pb-2">
-      <GroupTabs :items="pages" :active="page?.id ?? ''" :editing="editing && !deckHistory.saving" label="Deck pages" @select="selectGroup" @reorder="reorderPages">
+      <GroupTabs :items="pages" :active="page?.id ?? ''" :editing="editing && !deckHistory.saving" :label="t('Deck pages')" @select="selectGroup" @reorder="reorderPages">
         <button
           v-if="editing && pages.length < LIMITS.pages"
           type="button"
           class="grid size-8 shrink-0 place-items-center rounded-full text-muted"
-          aria-label="Add page"
+          :aria-label="t('Add page')"
           :disabled="deckHistory.saving"
           @click="addPage"
         >
@@ -418,8 +419,8 @@ const dragged = computed(() => (press.value?.moved && editing.value ? pageById(p
         <button
           type="button"
           class="grid size-8 shrink-0 place-items-center rounded-full text-muted disabled:opacity-30"
-          aria-label="Undo last Deck edit"
-          title="Undo"
+          :aria-label="t('Undo last Deck edit')"
+          :title="t('Undo')"
           :disabled="!deckHistory.undo || deckHistory.saving"
           @click="undoDeck"
           @keydown.enter.prevent="undoDeck"
@@ -428,8 +429,8 @@ const dragged = computed(() => (press.value?.moved && editing.value ? pageById(p
         <button
           type="button"
           class="grid size-8 shrink-0 place-items-center rounded-full text-muted disabled:opacity-30"
-          aria-label="Redo Deck edit"
-          title="Redo"
+          :aria-label="t('Redo Deck edit')"
+          :title="t('Redo')"
           :disabled="!deckHistory.redo || deckHistory.saving"
           @click="redoDeck"
           @keydown.enter.prevent="redoDeck"
@@ -504,7 +505,7 @@ const dragged = computed(() => (press.value?.moved && editing.value ? pageById(p
             v-if="editing && p.tiles.length < LIMITS.tiles"
             type="button"
             class="grid aspect-square place-items-center rounded-[22px] border border-dashed border-line-strong text-muted"
-            aria-label="Add button"
+            :aria-label="t('Add button')"
             :disabled="deckHistory.saving"
             @click="addTile(p)"
           >
@@ -512,12 +513,12 @@ const dragged = computed(() => (press.value?.moved && editing.value ? pageById(p
           </button>
         </div>
         <div v-if="p.tiles.length === 0 && !editing" class="flex flex-col items-center gap-3 py-16 text-center text-muted">
-          <p class="text-[15px]">No buttons on this page yet.</p>
+          <p class="text-[15px]">{{ t("No buttons on this page yet.") }}</p>
           <button type="button" class="h-10 rounded-full bg-surface-3 px-4 text-[14px] font-medium text-text" @click="(addTile(p), (editing = true))">
-            Add a button
+            {{ t("Add a button") }}
           </button>
         </div>
-        <p v-if="editing" class="pt-4 text-center text-[12px] text-faint">Drag tabs or buttons to reorder. Tap the selected tab to edit the page.</p>
+        <p v-if="editing" class="pt-4 text-center text-[12px] text-faint">{{ t("Drag tabs or buttons to reorder. Tap the selected tab to edit the page.") }}</p>
       </section>
     </div>
 

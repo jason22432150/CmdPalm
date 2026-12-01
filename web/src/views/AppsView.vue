@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/lib/i18n'
 import { EyeOff, LoaderCircle, Power, RefreshCw, Search, SquarePlus, SquareArrowOutUpRight } from '@lucide/vue'
 import { computed, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref } from 'vue'
 import AppIcon from '@/components/AppIcon.vue'
@@ -72,18 +73,18 @@ function onClick(app: AppEntry, event: MouseEvent) {
     <div class="flex flex-col gap-2 px-3 pt-1 pb-2">
       <label class="flex h-10 items-center gap-2 rounded-xl bg-surface-3 px-3 text-muted">
         <Search :size="16" />
-        <input v-model="query" type="search" class="min-w-0 flex-1 bg-transparent text-[16px] text-text outline-none" placeholder="Search apps on the Mac" aria-label="Search apps on the Mac" />
-        <button type="button" class="grid size-7 place-items-center" aria-label="Refresh" @click="loadApps(true)"><RefreshCw :size="15" /></button>
+        <input v-model="query" type="search" class="min-w-0 flex-1 bg-transparent text-[16px] text-text outline-none" :placeholder="t('Search apps on the Mac')" :aria-label="t('Search apps on the Mac')" />
+        <button type="button" class="grid size-7 place-items-center" :aria-label="t('Refresh')" @click="loadApps(true)"><RefreshCw :size="15" /></button>
       </label>
       <Segmented
         v-if="!query"
         v-model="filter"
         class="py-0!"
-        aria-label="Apps to show"
+        :aria-label="t('Apps to show')"
         :keyboard-navigation="false"
         :options="[
-          { value: 'running', label: 'Open' },
-          { value: 'all', label: 'All apps' },
+          { value: 'running', label: t('Open') },
+          { value: 'all', label: t('All apps') },
         ]"
       />
     </div>
@@ -116,15 +117,15 @@ function onClick(app: AppEntry, event: MouseEvent) {
         <p class="text-[15px] text-muted">{{ query ? `No apps match “${query}”.` : 'No apps are open.' }}</p>
         <button type="button" class="mt-3 min-h-11 rounded-xl bg-surface-2 px-4 text-[14px] font-medium text-accent" @click="query ? (query = '') : (filter = 'all')">{{ query ? 'Clear search' : 'Show all apps' }}</button>
       </div>
-      <p v-else class="pt-6 text-center text-[12px] text-faint">Tap to show or hide · Touch and hold for more</p>
+      <p v-else class="pt-6 text-center text-[12px] text-faint">{{ t("Tap to show or hide · Touch and hold for more") }}</p>
     </div>
 
     <Sheet v-if="menu" :title="menu.name" @close="menu = null">
       <div class="flex flex-col gap-1.5 pb-2">
         <button type="button" class="menu-row" @click="act(menu, 'open')"><SquareArrowOutUpRight :size="18" /> {{ menu.running ? 'Bring to front' : 'Open' }}</button>
-        <button v-if="menu.running" type="button" class="menu-row" @click="act(menu, 'hide')"><EyeOff :size="18" /> Hide</button>
-        <button type="button" class="menu-row" @click="addToDeck(menu)"><SquarePlus :size="18" /> Add to deck</button>
-        <button v-if="menu.running" type="button" class="menu-row text-bad" @click="act(menu, 'quit')"><Power :size="18" /> Quit</button>
+        <button v-if="menu.running" type="button" class="menu-row" @click="act(menu, 'hide')"><EyeOff :size="18" /> {{ t("Hide") }}</button>
+        <button type="button" class="menu-row" @click="addToDeck(menu)"><SquarePlus :size="18" /> {{ t("Add to deck") }}</button>
+        <button v-if="menu.running" type="button" class="menu-row text-bad" @click="act(menu, 'quit')"><Power :size="18" /> {{ t("Quit") }}</button>
       </div>
     </Sheet>
   </div>

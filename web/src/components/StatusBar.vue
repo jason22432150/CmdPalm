@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/lib/i18n'
 import { Check, Hand, Pause, Settings, ShieldAlert } from '@lucide/vue'
 import { state } from '@/lib/connection'
 import { modifiers } from '@/lib/input'
@@ -15,24 +16,24 @@ const emit = defineEmits<{ settings: [] }>()
           role="img"
           class="size-2 shrink-0 rounded-full transition-colors"
           :class="online ? 'bg-good' : 'animate-pulse bg-warn'"
-          :aria-label="online ? 'Connected' : 'Reconnecting'"
+          :aria-label="online ? t('Connected') : t('Reconnecting')"
         />
         <span class="truncate text-[15px] font-semibold">{{ state.hostName || 'Mac' }}</span>
         <span v-if="online && state.latency" class="shrink-0 text-[12px] text-faint tabular-nums">{{ state.latency }} ms</span>
-        <span v-else-if="!online" class="shrink-0 text-[12px] text-warn">Reconnecting…</span>
+        <span v-else-if="!online" class="shrink-0 text-[12px] text-warn">{{ t("Reconnecting…") }}</span>
       </div>
 
       <span v-if="state.paused" class="flex items-center gap-1 rounded-full bg-warn/15 px-2.5 py-1 text-[12px] font-medium text-warn">
-        <Pause :size="12" fill="currentColor" /> Paused
+        <Pause :size="12" fill="currentColor" /> {{ t("Paused") }}
       </span>
       <button
         v-else-if="!state.features.permission"
         type="button"
         class="flex items-center gap-1 rounded-full bg-bad/15 px-2.5 py-1 text-[12px] font-medium text-bad"
-        aria-label="CmdPalm needs Accessibility permission on the Mac"
+        :aria-label="t('CmdPalm needs Accessibility permission on the Mac')"
         @click="explainPermission"
       >
-        <ShieldAlert :size="13" /> Permission
+        <ShieldAlert :size="13" /> {{ t("Permission") }}
       </button>
 
       <button
@@ -49,14 +50,14 @@ const emit = defineEmits<{ settings: [] }>()
         type="button"
         class="grid size-11 shrink-0 place-items-center rounded-full transition-[color,background-color,scale] duration-150 active:scale-90 active:bg-surface-3"
         :class="released ? 'bg-good/15 text-good' : 'text-muted'"
-        aria-label="Release all keys and buttons"
-        title="Release all keys and buttons"
+        :aria-label="t('Release all keys and buttons')"
+        :title="t('Release all keys and buttons')"
         @click="panic"
       >
         <Check v-if="released" :size="19" :stroke-width="2.4" />
         <Hand v-else :size="19" />
       </button>
-      <button type="button" class="grid size-11 shrink-0 place-items-center rounded-full text-muted transition-[scale] duration-150 active:scale-90 active:bg-surface-3" aria-label="Settings" @click="emit('settings')">
+      <button type="button" class="grid size-11 shrink-0 place-items-center rounded-full text-muted transition-[scale] duration-150 active:scale-90 active:bg-surface-3" :aria-label="t('Settings')" @click="emit('settings')">
         <Settings :size="19" />
       </button>
     </div>

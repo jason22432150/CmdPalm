@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { t } from '@/lib/i18n'
+import LanguagePicker from '@/components/LanguagePicker.vue'
 import { LaptopMinimal, LoaderCircle, ShieldCheck } from '@lucide/vue'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { connect, disconnect, state } from '@/lib/connection'
@@ -30,31 +32,31 @@ onMounted(async () => {
 const incompatible = computed(() => state.status === 'denied' && state.denied?.reason === 'incompatible')
 const reload = () => location.reload()
 const busy = computed(() => state.status === 'connecting' || state.status === 'pending')
-const mac = computed(() => macName.value || 'your Mac')
+const mac = computed(() => macName.value || t('your Mac'))
 // Disconnected from the Mac while still paired.
 const canReconnect = computed(() => !!token.get() && (state.status === 'idle' || (state.status === 'denied' && state.denied?.reason === 'busy')))
-const disconnected = computed(() => (canReconnect.value && !state.byeReason ? 'Disconnected from the Mac.' : ''))
+const disconnected = computed(() => (canReconnect.value && !state.byeReason ? t('Disconnected from the Mac.') : ''))
 
 const error = computed(() => {
   if (state.status === 'idle' && state.byeReason) return state.byeReason
   if (state.status !== 'denied' || !state.denied) return ''
   switch (state.denied.reason) {
     case 'wrongPin':
-      return 'That PIN didn’t match. Check the PIN in the CmdPalm menu on the Mac.'
+      return t('That PIN didn’t match. Check the PIN in the CmdPalm menu on the Mac.')
     case 'expiredCode':
-      return 'That pairing code expired or was already used. Scan the new QR code, or enter the PIN.'
+      return t('That pairing code expired or was already used. Scan the new QR code, or enter the PIN.')
     case 'rejected':
       return mode.value === 'pin'
-        ? 'PIN pairing is turned off on the Mac.'
-        : 'The Mac didn’t allow this device. Approval may be turned off in CmdPalm’s Phone Setup settings.'
+        ? t('PIN pairing is turned off on the Mac.')
+        : t('The Mac didn’t allow this device. Approval may be turned off in CmdPalm’s Phone Setup settings.')
     case 'pinClosed':
-      return 'Open the CmdPalm menu on the Mac to show the PIN, then try again.'
+      return t('Open the CmdPalm menu on the Mac to show the PIN, then try again.')
     case 'blocked':
       return `Too many attempts. Try again in ${state.denied.retryAfter ?? 30} seconds.`
     case 'busy':
       return `The Mac can’t accept this connection right now. Try again in ${state.denied.retryAfter ?? 5} seconds. If this keeps happening, quit and reopen CmdPalm on the Mac.`
     case 'incompatible':
-      return 'This page doesn’t match the CmdPalm version on the Mac. Reload the page.'
+      return t('This page doesn’t match the CmdPalm version on the Mac. Reload the page.')
     default:
       return 'Couldn’t connect.'
   }
@@ -100,9 +102,9 @@ watch(
     <div class="flex w-full max-w-sm flex-1 flex-col justify-center px-6 py-10">
       <div class="mb-8 flex flex-col items-center text-center">
         <img src="/icon.svg" alt="" class="mb-5 size-16 rounded-[22%] shadow-lg" />
-        <h1 class="text-[26px] font-semibold tracking-tight">Connect to {{ mac }}</h1>
+        <h1 class="text-[26px] font-semibold tracking-tight">{{ t('Connect to {mac}', { mac }) }}</h1>
         <p class="mt-2 text-[15px] leading-relaxed text-muted">
-          Open the CmdPalm menu on the Mac and scan the QR code, or enter the PIN shown there.
+          {{ t("Open the CmdPalm menu on the Mac and scan the QR code, or enter the PIN shown there.") }}
         </p>
       </div>
 
@@ -110,14 +112,14 @@ watch(
         <template v-if="state.status === 'pending'">
           <LaptopMinimal :size="32" class="text-accent" />
           <div>
-            <div class="text-[17px] font-semibold">Waiting for approval</div>
-            <p class="mt-1 text-[14px] text-muted">Click <b>Allow</b> on {{ mac }} to let this {{ deviceModel() }} connect.</p>
+            <div class="text-[17px] font-semibold">{{ t("Waiting for approval") }}</div>
+            <p class="mt-1 text-[14px] text-muted">{{ t('Allow this device on {mac}.', { mac }) }}</p>
           </div>
-          <button type="button" class="h-11 w-full rounded-2xl text-[15px] font-medium text-accent" @click="cancel">Cancel</button>
+          <button type="button" class="h-11 w-full rounded-2xl text-[15px] font-medium text-accent" @click="cancel">{{ t("Cancel") }}</button>
         </template>
         <template v-else>
           <LoaderCircle :size="28" class="animate-spin text-muted" />
-          <div class="text-[15px] text-muted">{{ mode === 'pair' ? 'Pairing…' : 'Connecting…' }}</div>
+          <div class="text-[15px] text-muted">{{ mode === 'pair' ? t('Pairing…') : t('Connecting…') }}</div>
         </template>
       </div>
 
@@ -132,7 +134,7 @@ watch(
             autocomplete="one-time-code"
             pattern="[0-9]*"
             maxlength="6"
-            aria-label="Six-digit PIN"
+            :aria-label="t('Six-digit PIN')"
             class="absolute inset-0 z-10 h-full w-full opacity-0"
             @input="onPinInput"
           />
@@ -155,7 +157,7 @@ watch(
           class="mt-3 h-11 w-full rounded-2xl text-[15px] font-medium text-accent"
           @click="reload"
         >
-          Reload
+          {{ t("Reload") }}
         </button>
         <button
           v-if="canReconnect"
@@ -163,24 +165,25 @@ watch(
           class="mt-3 h-11 w-full rounded-2xl text-[15px] font-medium text-accent"
           @click="connect()"
         >
-          Reconnect
+          {{ t("Reconnect") }}
         </button>
         <button
           type="submit"
           class="mt-5 h-12 w-full rounded-2xl bg-accent text-[16px] font-semibold text-accent-text disabled:opacity-40"
           :disabled="pin.length !== 6"
         >
-          Connect
+          {{ t("Connect") }}
         </button>
         <button type="button" class="mt-2 h-11 w-full rounded-2xl text-[15px] font-medium text-accent" @click="requestApproval">
-          Ask the Mac to approve instead
+          {{ t("Ask the Mac to approve instead") }}
         </button>
       </form>
 
       <div class="mt-6 rounded-2xl px-1">
-        <Toggle v-model="settings.rememberDevice" label="Remember this device" hint="Reconnect automatically next time. Turn off on shared devices." />
+        <LanguagePicker />
+        <Toggle v-model="settings.rememberDevice" :label="t('Remember this device')" :hint="t('Reconnect automatically next time. Turn off on shared devices.')" />
         <label class="mt-1 block py-2">
-          <span class="text-[15px]">Device name</span>
+          <span class="text-[15px]">{{ t("Device name") }}</span>
           <input
             v-model="settings.deviceName"
             :placeholder="deviceModel()"
@@ -193,7 +196,7 @@ watch(
 
       <p class="mt-6 flex items-start gap-2 text-[13px] leading-relaxed text-faint">
         <ShieldCheck :size="16" class="mt-0.5 shrink-0" />
-        Everything stays on your local network. Nothing is sent to the internet.
+        {{ t("Everything stays on your local network. Nothing is sent to the internet.") }}
       </p>
     </div>
   </main>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/lib/i18n'
 import { Check, Pencil, Plus, RotateCcwSquare, RotateCwSquare } from '@lucide/vue'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import BoardEditor from '@/components/BoardEditor.vue'
@@ -132,12 +133,12 @@ const customLayout = computed(() => {
         <Segmented
           v-model="choice"
           class="min-w-0 flex-1 py-0!"
-          aria-label="Keyboard layout"
+          :aria-label="t('Keyboard layout')"
           :keyboard-navigation="false"
           :options="[
             { value: 'mac', label: 'Mac' },
-            { value: 'custom', label: 'Custom' },
-            { value: 'phone', label: 'Type' },
+            { value: 'custom', label: t('Custom') },
+            { value: 'phone', label: t('Type') },
           ]"
         />
         <button
@@ -146,7 +147,7 @@ const customLayout = computed(() => {
           class="grid size-8 shrink-0 place-items-center rounded-full transition-colors"
           :class="settings.sidewaysKeyboard ? 'bg-accent text-accent-text' : 'bg-surface-3 text-muted'"
           :aria-pressed="settings.sidewaysKeyboard"
-          aria-label="Sideways keyboard"
+          :aria-label="t('Sideways keyboard')"
           @click="settings.sidewaysKeyboard = !settings.sidewaysKeyboard"
         >
           <RotateCcwSquare v-if="settings.sidewaysTurn === 'left'" :size="17" />
@@ -154,12 +155,12 @@ const customLayout = computed(() => {
         </button>
       </div>
       <div v-if="mode === 'custom'" class="flex min-w-0 flex-1 basis-60 items-center gap-2">
-        <GroupTabs :items="keyboards.boards" :active="board.id" :editing="editing" label="Custom keyboards" @select="selectBoard" @reorder="reorderBoards">
+        <GroupTabs :items="keyboards.boards" :active="board.id" :editing="editing" :label="t('Custom keyboards')" @select="selectBoard" @reorder="reorderBoards">
           <button
             v-if="editing && keyboards.boards.length < LIMITS.boards"
             type="button"
             class="grid size-8 shrink-0 place-items-center rounded-full text-muted"
-            aria-label="New keyboard"
+            :aria-label="t('New keyboard')"
             @click="choosing = true"
           >
             <Plus :size="17" />
@@ -221,15 +222,15 @@ const customLayout = computed(() => {
 
     <BoardEditor v-if="editingBoard" :board="board" @duplicate="duplicate" @remove="remove" @close="editingBoard = false" />
 
-    <Sheet v-if="choosing" title="New keyboard" @close="choosing = false">
+    <Sheet v-if="choosing" :title="t('New keyboard')" @close="choosing = false">
       <button type="button" class="mb-2 flex min-h-14 w-full items-center gap-3 rounded-2xl bg-surface-2 px-4 text-left" @click="create(blankBoard())">
         <Plus :size="18" class="text-accent" />
         <span class="flex-1">
-          <span class="block text-[15px]">Blank</span>
-          <span class="block text-[13px] text-muted">An empty grid to fill with your own keys</span>
+          <span class="block text-[15px]">{{ t("Blank") }}</span>
+          <span class="block text-[13px] text-muted">{{ t("An empty grid to fill with your own keys") }}</span>
         </span>
       </button>
-      <h3 class="pt-3 pb-1 text-[13px] font-medium tracking-wide text-muted uppercase">Start from</h3>
+      <h3 class="pt-3 pb-1 text-[13px] font-medium tracking-wide text-muted uppercase">{{ t("Start from") }}</h3>
       <button
         v-for="p in presets()"
         :key="p.name"

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/lib/i18n'
 import { Keyboard, KeyboardOff, Maximize2, Minimize2, SlidersHorizontal } from '@lucide/vue'
 import { computed, nextTick, onBeforeUnmount, onDeactivated, onMounted, ref } from 'vue'
 import ClickBar from '@/components/ClickBar.vue'
@@ -67,10 +68,10 @@ async function toggleTyping() {
           class="pointer-events-none absolute inset-0 grid place-items-center px-10 text-center text-[13px] leading-relaxed text-muted transition-opacity"
         >
           <p>
-            One finger moves the pointer · Two fingers scroll<br />
-            <template v-if="settings.tapToClick">Tap to click<span v-if="settings.twoFingerTapRightClick"> · </span></template>
-            <template v-if="settings.twoFingerTapRightClick">Two-finger tap to right-click</template>
-            <template v-if="!settings.tapToClick && !settings.twoFingerTapRightClick && settings.clickButtons">Use the Click and Right-click buttons</template>
+            {{ t("One finger moves the pointer · Two fingers scroll") }}<br />
+            <template v-if="settings.tapToClick">{{ t("Tap to click") }}<span v-if="settings.twoFingerTapRightClick"> · </span></template>
+            <template v-if="settings.twoFingerTapRightClick">{{ t("Two-finger tap to right-click") }}</template>
+            <template v-if="!settings.tapToClick && !settings.twoFingerTapRightClick && settings.clickButtons">{{ t("Use the Click and Right-click buttons") }}</template>
           </p>
         </div>
       </TrackpadSurface>
@@ -83,8 +84,8 @@ async function toggleTyping() {
         <button
           type="button"
           class="pointer-events-auto grid size-11 place-items-center rounded-xl border border-line bg-surface/90 text-muted shadow-sm backdrop-blur-sm active:bg-key-down"
-          :aria-label="layout.trackpadExpanded ? 'Restore trackpad layout' : 'Expand trackpad'"
-          :title="layout.trackpadExpanded ? 'Restore trackpad layout' : 'Expand trackpad'"
+          :aria-label="layout.trackpadExpanded ? t('Restore trackpad layout') : t('Expand trackpad')"
+          :title="layout.trackpadExpanded ? t('Restore trackpad layout') : t('Expand trackpad')"
           @click="toggleExpanded"
         >
           <Minimize2 v-if="layout.trackpadExpanded" :size="18" />
@@ -95,7 +96,7 @@ async function toggleTyping() {
           type="button"
           class="pointer-events-auto grid size-11 place-items-center rounded-xl border border-line bg-surface/90 text-muted shadow-sm backdrop-blur-sm active:bg-key-down"
           :class="controlsVisible && 'text-accent'"
-          :aria-label="controlsVisible ? 'Hide shortcut keys' : 'Show shortcut keys'"
+          :aria-label="controlsVisible ? t('Hide shortcut keys') : t('Show shortcut keys')"
           :aria-pressed="controlsVisible"
           @click="controlsVisible = !controlsVisible"
         >
@@ -105,7 +106,7 @@ async function toggleTyping() {
           v-if="!typing"
           type="button"
           class="pointer-events-auto grid size-11 place-items-center rounded-xl border border-line bg-surface/90 text-muted shadow-sm backdrop-blur-sm active:bg-key-down"
-          aria-label="Type on the Mac"
+          :aria-label="t('Type on the Mac')"
           @click="toggleTyping"
         >
           <Keyboard :size="18" />
@@ -116,12 +117,12 @@ async function toggleTyping() {
       <ClickBar v-if="settings.clickButtons && !typing" :vertical="compact" dense />
     </div>
 
-    <div v-if="settings.touchpadDebug" class="rounded-xl border border-sky-400/40 bg-surface-2 p-2 text-[11px]" role="status" aria-label="Touchpad diagnostics">
+    <div v-if="settings.touchpadDebug" class="rounded-xl border border-sky-400/40 bg-surface-2 p-2 text-[11px]" role="status" :aria-label="t('Touchpad diagnostics')">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <strong class="text-sky-400">Touchpad debug · {{ touchpadDebug.count }} events</strong>
         <div class="flex gap-2">
-          <button type="button" class="rounded-lg border border-line px-2 py-1" @click="clearTouchpadDebug">Clear</button>
-          <button type="button" class="rounded-lg border border-line px-2 py-1" @click="downloadTouchpadDebug">Export JSON</button>
+          <button type="button" class="rounded-lg border border-line px-2 py-1" @click="clearTouchpadDebug">{{ t("Clear") }}</button>
+          <button type="button" class="rounded-lg border border-line px-2 py-1" @click="downloadTouchpadDebug">{{ t("Export JSON") }}</button>
         </div>
       </div>
       <p class="mt-1 text-muted">Raw {{ touchpadDebug.rawDistance.toFixed(1) }}px · Queued {{ touchpadDebug.queuedDistance.toFixed(1) }}px · Socket {{ touchpadDebug.sentDistance.toFixed(1) }}px</p>
@@ -136,7 +137,7 @@ async function toggleTyping() {
         class="mt-2 flex h-9 w-full items-center justify-center gap-2 rounded-xl text-[13px] font-medium text-muted"
         @click="toggleTyping"
       >
-        <KeyboardOff :size="16" /> Hide typing
+        <KeyboardOff :size="16" /> {{ t("Hide typing") }}
       </button>
     </div>
     </div>
