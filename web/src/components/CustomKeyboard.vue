@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/lib/i18n'
 import { Mouse, Plus } from '@lucide/vue'
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { MEDIA } from '@/lib/actions'
@@ -241,7 +242,7 @@ function removeKey() {
       type="button"
       class="grid place-items-center rounded-xl border border-dashed border-line-strong text-faint active:bg-surface-2"
       :style="place({ ...c, w: 1, h: 1 })"
-      aria-label="Add key here"
+      :aria-label="t('Add key here')"
       @click="addAt(c.x, c.y)"
     >
       <Plus :size="20" />
@@ -282,7 +283,7 @@ function removeKey() {
     />
 
     <p v-if="!editing && board.keys.length === 0" class="col-span-full row-span-full self-center text-center text-[15px] text-muted">
-      No keys yet. Tap Edit to add some.
+      {{ t('No keys yet. Tap Edit to add some.') }}
     </p>
     <HapticSwitch />
   </label>

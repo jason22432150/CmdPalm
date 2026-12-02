@@ -244,3 +244,31 @@
 "Not available. Connect the drive to list its apps. · %@" = "無法使用。請連接磁碟以列出其中的應用程式。 · %@";
 "1 app · %@" = "1 個應用程式 · %@";
 "%d apps · %@" = "%d 個應用程式 · %@";
+
+/* Device access and connection status */
+"Disconnect — the device can reconnect from the phone" = "中斷連線 — 裝置可從手機重新連線";
+"Remove Device…" = "移除裝置…";
+"Encrypted connection" = "加密連線";
+"Encrypted" = "已加密";
+"Approving also turns on screen mirroring on this Mac." = "批准也會啟用此 Mac 的螢幕鏡像功能。";
+"Allow Screen Mirroring" = "允許螢幕鏡像";
+"Use this Mac’s own trackpad, mouse or keyboard to allow access. You can let paired devices approve in Settings → Devices." = "請使用此 Mac 自身的觸控板、滑鼠或鍵盤允許存取。你可以在「設定 → 裝置」允許已配對裝置批准請求。";
+"The deck is a grid of buttons on your phone that open apps, press shortcuts, type text and more. To change it, tap Edit on the phone’s Deck tab. Every paired device shares the same deck." = "快捷面板是手機上的按鈕格線，可開啟應用程式、執行快捷鍵、輸入文字等。若要變更，請在手機的快捷面板分頁點按編輯。所有已配對裝置共用同一快捷面板。";
+"Since %@" = "自 %@ 起";
+"It is disconnected and must pair again with a QR code, PIN or approval. Its phone settings kept on this Mac, such as custom keyboards and gestures, are deleted." = "此裝置將中斷連線，並須使用 QR Code、PIN 碼或批准方式重新配對。儲存在此 Mac 的手機設定（例如自訂鍵盤與手勢）將被刪除。";
+"Remove “%@”?" = "要移除「%@」嗎？";
+"Cancel" = "取消";
+"Disconnect %@" = "中斷 %@ 的連線";
+"Allow “%@” to view your Mac screen?" = "允許「%@」觀看 Mac 螢幕嗎？";
+"Device" = "裝置";
+"%@ at %@. Only approve a device you recognize." = "%@（%@）。請僅批准你認識的裝置。";
+"This paired device stays allowed until you revoke access in Devices." = "此已配對裝置會持續保有權限，直到你在「裝置」中撤銷存取權。";
+"Access lasts for this connection only." = "僅限本次連線使用。";
+"“%@” wants to connect" = "「%@」要求連線";
+"Only allow devices you recognize." = "請僅允許你認識的裝置。";
+"Off" = "關閉";
+"Couldn’t start" = "無法啟動";
+"Paused" = "已暫停";
+"Ready to connect" = "等待連線";
+"%@ connected" = "%@ 已連線";
+"%d devices connected" = "已有 %d 個裝置連線";

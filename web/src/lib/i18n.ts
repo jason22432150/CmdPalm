@@ -20,7 +20,7 @@ watchEffect(() => {
   document.documentElement.lang = language.value
   try { localStorage.setItem(storageKey, languagePreference.value) } catch { /* Keep the in-memory preference. */ }
 })
-const traditional: Record<string, string> = {
+export const traditional: Readonly<Record<string, string>> = {
   "Settings": "設定",
   "Sections": "功能分頁",
   "Trackpad": "觸控板",
@@ -607,7 +607,10 @@ const traditional: Record<string, string> = {
   "Double back click": "返回鍵點按兩下",
   "Triple back click": "返回鍵點按三下",
   "Double forward click": "前進鍵點按兩下",
-  "Triple forward click": "前進鍵點按三下"
+  "Triple forward click": "前進鍵點按三下",
+  "Add key here": "在此新增按鍵",
+  "No keys yet. Tap Edit to add some.": "尚無按鍵。請點按編輯以新增。",
+  "Drag tabs to reorder keyboards. Tap the selected tab to edit it. Tap a key to change it, or drag keys to move them.": "拖曳分頁以重新排列鍵盤。點按目前分頁以編輯，點按按鍵以變更，或拖曳按鍵以移動位置。"
 }
 export function t(key: string, params: Record<string, string | number> = {}): string {
   const message = language.value === 'zh-Hant-TW' && Object.hasOwn(traditional, key) ? traditional[key]! : key

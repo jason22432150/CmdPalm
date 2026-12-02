@@ -244,3 +244,31 @@
 "Not available. Connect the drive to list its apps. · %@" = "Not available. Connect the drive to list its apps. · %@";
 "1 app · %@" = "1 app · %@";
 "%d apps · %@" = "%d apps · %@";
+
+/* Device access and connection status */
+"Disconnect — the device can reconnect from the phone" = "Disconnect — the device can reconnect from the phone";
+"Remove Device…" = "Remove Device…";
+"Encrypted connection" = "Encrypted connection";
+"Encrypted" = "Encrypted";
+"Approving also turns on screen mirroring on this Mac." = "Approving also turns on screen mirroring on this Mac.";
+"Allow Screen Mirroring" = "Allow Screen Mirroring";
+"Use this Mac’s own trackpad, mouse or keyboard to allow access. You can let paired devices approve in Settings → Devices." = "Use this Mac’s own trackpad, mouse or keyboard to allow access. You can let paired devices approve in Settings → Devices.";
+"The deck is a grid of buttons on your phone that open apps, press shortcuts, type text and more. To change it, tap Edit on the phone’s Deck tab. Every paired device shares the same deck." = "The deck is a grid of buttons on your phone that open apps, press shortcuts, type text and more. To change it, tap Edit on the phone’s Deck tab. Every paired device shares the same deck.";
+"Since %@" = "Since %@";
+"It is disconnected and must pair again with a QR code, PIN or approval. Its phone settings kept on this Mac, such as custom keyboards and gestures, are deleted." = "It is disconnected and must pair again with a QR code, PIN or approval. Its phone settings kept on this Mac, such as custom keyboards and gestures, are deleted.";
+"Remove “%@”?" = "Remove “%@”?";
+"Cancel" = "Cancel";
+"Disconnect %@" = "Disconnect %@";
+"Allow “%@” to view your Mac screen?" = "Allow “%@” to view your Mac screen?";
+"Device" = "Device";
+"%@ at %@. Only approve a device you recognize." = "%@ at %@. Only approve a device you recognize.";
+"This paired device stays allowed until you revoke access in Devices." = "This paired device stays allowed until you revoke access in Devices.";
+"Access lasts for this connection only." = "Access lasts for this connection only.";
+"“%@” wants to connect" = "“%@” wants to connect";
+"Only allow devices you recognize." = "Only allow devices you recognize.";
+"Off" = "Off";
+"Couldn’t start" = "Couldn’t start";
+"Paused" = "Paused";
+"Ready to connect" = "Ready to connect";
+"%@ connected" = "%@ connected";
+"%d devices connected" = "%d devices connected";

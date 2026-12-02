@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { languagePreference, resolveLanguage, t } from '../src/lib/i18n'
+import { languagePreference, resolveLanguage, t, traditional } from '../src/lib/i18n'
 
 describe('interface language', () => {
+  it('preserves every interpolation parameter and has no empty translations', () => {
+    const parameters = (value: string) => [...value.matchAll(/\{\w+\}/g)].map((match) => match[0]).sort()
+    for (const [source, translation] of Object.entries(traditional)) {
+      expect(translation.trim(), source).not.toBe('')
+      expect(parameters(translation), source).toEqual(parameters(source))
+    }
+  })
   it('uses Traditional Chinese for Traditional Chinese browser locales', () => {
     expect(resolveLanguage('system', ['zh-TW'])).toBe('zh-Hant-TW')
     expect(resolveLanguage('system', ['zh-Hant'])).toBe('zh-Hant-TW')

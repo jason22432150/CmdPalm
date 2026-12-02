@@ -495,15 +495,15 @@ extension HostController {
     /// The one-line state shown in the menu panel and the quick menu.
     var statusSummary: String {
         switch status {
-        case .starting: return "Starting…"
-        case .stopped: return "Off"
-        case .failed: return "Couldn’t start"
+        case .starting: return L10n.text("Starting…")
+        case .stopped: return L10n.text("Off")
+        case .failed: return L10n.text("Couldn’t start")
         case .running:
-            if paused { return "Paused" }
+            if paused { return L10n.text("Paused") }
             switch connected.count {
-            case 0: return "Ready to connect"
-            case 1: return "\(connected[0].name) connected"
-            case let count: return "\(count) devices connected"
+            case 0: return L10n.text("Ready to connect")
+            case 1: return String(format: L10n.text("%@ connected"), connected[0].name)
+            case let count: return String(format: L10n.text("%d devices connected"), count)
             }
         }
     }

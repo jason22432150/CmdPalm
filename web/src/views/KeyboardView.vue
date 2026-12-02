@@ -208,7 +208,7 @@ const customLayout = computed(() => {
           </div>
         </div>
         <p v-if="editing" class="shrink-0 text-center text-[12px] text-faint">
-          Drag tabs to reorder keyboards. Tap the selected tab to edit it. Tap a key to change it, or drag keys to move them.
+          {{ t('Drag tabs to reorder keyboards. Tap the selected tab to edit it. Tap a key to change it, or drag keys to move them.') }}
         </p>
       </template>
 

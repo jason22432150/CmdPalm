@@ -16,21 +16,21 @@ enum DeviceText {
     /// timer to stay correct.
     static func connectedSince(_ date: Date, now: Date = .now, calendar: Calendar = .current) -> String {
         if calendar.isDate(date, inSameDayAs: now) {
-            return "Since \(date.formatted(date: .omitted, time: .shortened))"
+            return String(format: L10n.text("Since %@"), date.formatted(date: .omitted, time: .shortened))
         }
-        return "Since \(date.formatted(.dateTime.month(.abbreviated).day()))"
+        return String(format: L10n.text("Since %@"), date.formatted(.dateTime.month(.abbreviated).day()))
     }
 
-    static let removeMessage = "It is disconnected and must pair again with a QR code, PIN or approval. Its phone settings kept on this Mac, such as custom keyboards and gestures, are deleted."
+    static var removeMessage: String { L10n.text("It is disconnected and must pair again with a QR code, PIN or approval. Its phone settings kept on this Mac, such as custom keyboards and gestures, are deleted.") }
 
     @MainActor
     static func confirmRemove(_ device: TrustedDevice, host: HostController) {
         let alert = NSAlert()
-        alert.messageText = "Remove “\(device.name)”?"
+        alert.messageText = String(format: L10n.text("Remove “%@”?"), device.name)
         alert.informativeText = removeMessage
         alert.alertStyle = .warning
-        alert.addButton(withTitle: "Remove Device").hasDestructiveAction = true
-        alert.addButton(withTitle: "Cancel")
+        alert.addButton(withTitle: L10n.text("Remove Device")).hasDestructiveAction = true
+        alert.addButton(withTitle: L10n.text("Cancel"))
         if AppActivation.shared.present({ alert.runModal() }) == .alertFirstButtonReturn {
             host.forget(device)
         }
@@ -84,7 +84,7 @@ struct ConnectedDeviceRow: View {
             .focused($buttonFocused)
             .opacity(hovering || buttonFocused ? 1 : 0)
             .help("Disconnect — the device can reconnect from the phone")
-            .accessibilityLabel("Disconnect \(device.name)")
+            .accessibilityLabel(String(format: L10n.text("Disconnect %@"), device.name))
         }
         .padding(.horizontal, 8)
         .padding(.vertical, 6)
@@ -154,14 +154,14 @@ struct DisplayApprovalRow: View {
 
     private var content: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Label("Allow “\(request.deviceName)” to view your Mac screen?", systemImage: "display")
+            Label(String(format: L10n.text("Allow “%@” to view your Mac screen?"), request.deviceName), systemImage: "display")
                 .font(inMenu ? .callout.weight(.semibold) : .headline)
                 .fixedSize(horizontal: false, vertical: true)
-            Text("\(request.model.isEmpty ? "Device" : request.model) at \(request.address). Only approve a device you recognize.")
+            Text(String(format: L10n.text("%@ at %@. Only approve a device you recognize."), request.model.isEmpty ? L10n.text("Device") : request.model, request.address))
                 .font(inMenu ? .caption : .callout)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
-            Text(request.remembered ? "This paired device stays allowed until you revoke access in Devices." : "Access lasts for this connection only.")
+            Text(L10n.text(request.remembered ? "This paired device stays allowed until you revoke access in Devices." : "Access lasts for this connection only."))
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -175,7 +175,7 @@ struct DisplayApprovalRow: View {
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 8) {
                     if waitingCount > 0 {
-                        Text("\(waitingCount) more waiting")
+                        Text(String(format: L10n.text("%d more waiting"), waitingCount))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: true, vertical: true)
@@ -191,7 +191,7 @@ struct DisplayApprovalRow: View {
                             .fixedSize(horizontal: true, vertical: true)
                     }
                     if waitingCount > 0 {
-                        Text("\(waitingCount) more waiting")
+                        Text(String(format: L10n.text("%d more waiting"), waitingCount))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -232,7 +232,7 @@ struct ApprovalRow: View {
                     .foregroundStyle(.tint)
                     .frame(width: 20)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("“\(request.deviceName)” wants to connect")
+                    Text(String(format: L10n.text("“%@” wants to connect"), request.deviceName))
                         .font(.callout.weight(.semibold))
                         .fixedSize(horizontal: false, vertical: true)
                     Text(detail)
@@ -256,6 +256,6 @@ struct ApprovalRow: View {
     private var detail: String {
         let parts = [request.model, request.address].filter { !$0.isEmpty }
         let source = parts.isEmpty ? "" : parts.joined(separator: " · ") + ". "
-        return source + "Only allow devices you recognize."
+        return source + L10n.text("Only allow devices you recognize.")
     }
 }
