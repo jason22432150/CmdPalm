@@ -272,3 +272,8 @@
 "Ready to connect" = "等待連線";
 "%@ connected" = "%@ 已連線";
 "%d devices connected" = "已有 %d 個裝置連線";
+
+/* Interface language */
+"Language" = "語言";
+"Follow System" = "跟隨系統";
+"Quit and reopen CmdPalm to apply language changes. Connected devices will briefly disconnect." = "請結束並重新開啟 CmdPalm 以套用語言變更。已連線的裝置會短暫中斷連線。";

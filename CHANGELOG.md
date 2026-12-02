@@ -11,7 +11,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- Traditional Chinese (Taiwan) interface for macOS and the phone client, with English fallback and a local language selector on the phone.
+- Traditional Chinese (Taiwan) interface for macOS and the phone client, with English fallback and a language selector on both devices. On the Mac, reopen CmdPalm after changing its language.
 
 ## [1.1.0] - 2026-11-27
 

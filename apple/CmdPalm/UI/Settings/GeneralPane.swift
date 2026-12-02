@@ -7,10 +7,26 @@ struct GeneralPane: View {
     @Environment(Permissions.self) private var permissions
     @Environment(LoginItem.self) private var loginItem
     @Environment(Updater.self) private var updater
+    @State private var language = AppLanguage.read()
 
     var body: some View {
         @Bindable var preferences = preferences
         Form {
+            Section {
+                Picker("Language", selection: Binding(get: { language }, set: { value in
+                    language = value
+                    value.save()
+                })) {
+                    ForEach(AppLanguage.allCases) { option in
+                        Text(option.title).tag(option)
+                    }
+                }
+                Text("Quit and reopen CmdPalm to apply language changes. Connected devices will briefly disconnect.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
             Section {
                 DescribedToggle(
                     "Allow control from devices",

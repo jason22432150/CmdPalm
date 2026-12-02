@@ -3,6 +3,38 @@ import XCTest
 @testable import CmdPalm
 
 final class LocalizationTests: XCTestCase {
+    func testAppLanguagePreferencePersistsWithoutChangingOtherSettings() throws {
+        let domain = "CmdPalmTests.language." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: domain))
+        defer { defaults.removePersistentDomain(forName: domain) }
+        defaults.set(8790, forKey: "port")
+
+        XCTAssertEqual(AppLanguage.read(in: defaults, domain: domain), .system)
+        AppLanguage.traditionalChinese.save(in: defaults)
+        XCTAssertEqual(defaults.persistentDomain(forName: domain)?["AppleLanguages"] as? [String], ["zh-Hant"])
+        XCTAssertEqual(AppLanguage.read(in: defaults, domain: domain), .traditionalChinese)
+        AppLanguage.english.save(in: defaults)
+        XCTAssertEqual(AppLanguage.read(in: defaults, domain: domain), .english)
+        AppLanguage.system.save(in: defaults)
+        XCTAssertNil(defaults.persistentDomain(forName: domain)?["AppleLanguages"])
+        XCTAssertEqual(AppLanguage.read(in: defaults, domain: domain), .system)
+        XCTAssertEqual(defaults.integer(forKey: "port"), 8790)
+    }
+
+    func testRecognizesMacOSPerAppLanguageVariants() throws {
+        let domain = "CmdPalmTests.language." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: domain))
+        defer { defaults.removePersistentDomain(forName: domain) }
+        for identifier in ["zh-TW", "zh-Hant-TW", "zh-HK", "zh_Hant"] {
+            defaults.set([identifier], forKey: "AppleLanguages")
+            XCTAssertEqual(AppLanguage.read(in: defaults, domain: domain), .traditionalChinese)
+        }
+        defaults.set(["en-US"], forKey: "AppleLanguages")
+        XCTAssertEqual(AppLanguage.read(in: defaults, domain: domain), .english)
+        defaults.set(["zh-Hans"], forKey: "AppleLanguages")
+        XCTAssertEqual(AppLanguage.read(in: defaults, domain: domain), .system)
+    }
+
     func testTranslationTablesHaveMatchingKeysAndFormatParameters() throws {
         func table(_ locale: String) throws -> [String: String] {
             let folder = try XCTUnwrap(Bundle.main.url(forResource: locale, withExtension: "lproj"))

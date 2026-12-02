@@ -272,3 +272,8 @@
 "Ready to connect" = "Ready to connect";
 "%@ connected" = "%@ connected";
 "%d devices connected" = "%d devices connected";
+
+/* Interface language */
+"Language" = "Language";
+"Follow System" = "Follow System";
+"Quit and reopen CmdPalm to apply language changes. Connected devices will briefly disconnect." = "Quit and reopen CmdPalm to apply language changes. Connected devices will briefly disconnect.";
