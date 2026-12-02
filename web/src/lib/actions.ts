@@ -1,3 +1,4 @@
+import { t } from './i18n'
 import { comboLabel, type LabelMap } from './keys'
 import type { Action, AppOp, MediaKey, MouseButton, SystemAction } from './protocol'
 
@@ -155,5 +156,28 @@ export function actionSymbol(action: Action): string {
       return own(MEDIA, action.key)?.symbol ?? 'music'
     default:
       return ACTION_KINDS.find((k) => k.kind === action.kind)?.symbol ?? 'zap'
+  }
+}
+
+/** Translate generated action descriptions only; never translate user-authored labels or names. */
+export function describeLocalized(action: Action | null, labels: LabelMap, apps?: Map<string, string>): string {
+  if (!action) return t('Nothing')
+  switch (action.kind) {
+    case 'app':
+      return `${t(own(APP_OPS, action.op ?? 'toggle') ?? 'Show or hide')} ${apps?.get(action.id) ?? (action.id.split('.').pop() || t('app'))}`
+    case 'text':
+      return action.text ? t('Type “{text}”', { text: action.text.length > 18 ? `${action.text.slice(0, 18)}…` : action.text }) : t('Type text')
+    case 'shortcut':
+      return action.name ? t('Shortcut “{name}”', { name: action.name }) : t('Run Shortcut')
+    case 'sequence':
+      return t(action.steps.length === 1 ? '{count} step' : '{count} steps', { count: action.steps.length })
+    case 'delay':
+      return t('Wait {ms} ms', { ms: action.ms })
+    case 'system':
+    case 'media':
+    case 'mouse':
+      return t(describe(action, labels, apps))
+    default:
+      return describe(action, labels, apps)
   }
 }

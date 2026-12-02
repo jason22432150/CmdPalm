@@ -1,3 +1,4 @@
+import { t } from './i18n'
 // Deck editing helpers. Limits mirror core/src/deck.rs so the editor can
 // explain a problem before the Mac rejects the save.
 
@@ -52,10 +53,10 @@ export function actionProblem(action: Action, depth = 0): string {
       if (!Array.isArray(action.steps)) return 'Add at least one step.'
       if (depth >= LIMITS.depth - 1 && action.steps.some((s) => s.kind === 'sequence')) return 'Sequences can only be nested a few levels deep.'
       if (action.steps.length === 0) return 'Add at least one step.'
-      if (action.steps.length > LIMITS.steps) return `Sequences are limited to ${LIMITS.steps} steps.`
+      if (action.steps.length > LIMITS.steps) return t('Sequences are limited to {count} steps.', { count: LIMITS.steps })
       for (const [i, step] of action.steps.entries()) {
         const problem = actionProblem(step, depth + 1)
-        if (problem) return `Step ${i + 1}: ${problem}`
+        if (problem) return t('Step {number}: {problem}', { number: i + 1, problem: t(problem) })
       }
       return ''
     }
@@ -163,10 +164,10 @@ export function saveDeck(deck: Deck, record = true): Promise<boolean> {
     if (confirmed && sizeOf(confirmed) > LIMITS.bytes && bytes < sizeOf(state.deck ?? confirmed)) {
       if (state.deck && same(state.deck, confirmed)) clearHistory()
       state.deck = clone(deck)
-      notify(`Not saved yet. Remove about ${overKb(bytes)} KB more and the deck saves.`, 'info', 'deck')
+      notify(t('Not saved yet. Remove about {kb} KB more and the deck saves.', { kb: overKb(bytes) }), 'info', 'deck')
       return Promise.resolve(true)
     }
-    notify(`This deck is too large to save: it’s ${overKb(bytes)} KB over the limit. Remove some buttons, or shorten long text and sequences.`, 'warning', 'deck')
+    notify(t('This deck is too large to save: it’s {kb} KB over the limit. Remove some buttons, or shorten long text and sequences.', { kb: overKb(bytes) }), 'warning', 'deck')
     return Promise.resolve(false)
   }
   return new Promise((resolve) => {

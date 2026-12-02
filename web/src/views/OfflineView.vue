@@ -86,7 +86,7 @@ const checks = computed(() => [
             {{
               phoneOnline
                 ? t('It may be asleep, turned off or on another network. CmdPalm connects again by itself as soon as it’s back.')
-                : `Join the Wi-Fi network your Mac is on. CmdPalm connects again by itself once this ${deviceModel()} is back online.`
+                : t('Join the Wi-Fi network your Mac is on. CmdPalm connects again by itself once this {device} is back online.', { device: deviceModel() })
             }}
           </p>
 

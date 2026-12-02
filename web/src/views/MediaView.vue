@@ -178,7 +178,7 @@ const extra = [
           type="button"
           class="flex h-14 touch-none items-center gap-3 rounded-2xl border border-line px-4 text-left text-[14px] transition-colors"
           :class="held === item.key ? 'bg-surface-3' : 'bg-surface'"
-          :aria-label="item.name"
+          :aria-label="t(item.name)"
           @pointerdown="down(item.key, $event)"
           @pointerup="up(item.key, $event)"
           @pointercancel="up(item.key, $event)"

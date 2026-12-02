@@ -38,7 +38,7 @@ const canReconnect = computed(() => !!token.get() && (state.status === 'idle' ||
 const disconnected = computed(() => (canReconnect.value && !state.byeReason ? t('Disconnected from the Mac.') : ''))
 
 const error = computed(() => {
-  if (state.status === 'idle' && state.byeReason) return state.byeReason
+  if (state.status === 'idle' && state.byeReason) return t(state.byeReason)
   if (state.status !== 'denied' || !state.denied) return ''
   switch (state.denied.reason) {
     case 'wrongPin':
@@ -52,13 +52,13 @@ const error = computed(() => {
     case 'pinClosed':
       return t('Open the CmdPalm menu on the Mac to show the PIN, then try again.')
     case 'blocked':
-      return `Too many attempts. Try again in ${state.denied.retryAfter ?? 30} seconds.`
+      return t('Too many attempts. Try again in {seconds} seconds.', { seconds: state.denied.retryAfter ?? 30 })
     case 'busy':
-      return `The Mac can’t accept this connection right now. Try again in ${state.denied.retryAfter ?? 5} seconds. If this keeps happening, quit and reopen CmdPalm on the Mac.`
+      return t('The Mac can’t accept this connection right now. Try again in {seconds} seconds. If this keeps happening, quit and reopen CmdPalm on the Mac.', { seconds: state.denied.retryAfter ?? 5 })
     case 'incompatible':
       return t('This page doesn’t match the CmdPalm version on the Mac. Reload the page.')
     default:
-      return 'Couldn’t connect.'
+      return t('Couldn’t connect.')
   }
 })
 

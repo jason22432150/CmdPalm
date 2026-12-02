@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { appNames } from '@/lib/apps'
-import { actionSymbol, describe } from '@/lib/actions'
+import { actionSymbol, describeLocalized } from '@/lib/actions'
 import { labels } from '@/lib/connection'
 import type { Tile } from '@/lib/protocol'
 import { symbol } from '@/lib/symbols'
@@ -18,7 +18,7 @@ const icon = computed(() => {
   return { kind: 'symbol' as const, name: actionSymbol(props.tile.action) }
 })
 
-const label = computed(() => props.tile.label || describe(props.tile.action, labels.value, appNames.value))
+const label = computed(() => props.tile.label || describeLocalized(props.tile.action, labels.value, appNames.value))
 /** Narrower buttons show only their icon; their label stays the button's name. */
 const ICON_ONLY = 60
 const showLabel = computed(() => !props.size || props.size >= ICON_ONLY)

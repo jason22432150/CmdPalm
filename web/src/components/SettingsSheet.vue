@@ -20,7 +20,7 @@ import {
 } from '@lucide/vue'
 import { computed, nextTick, ref } from 'vue'
 import { appNames } from '@/lib/apps'
-import { describe } from '@/lib/actions'
+import { describeLocalized } from '@/lib/actions'
 import { disconnect, labels, notify, state } from '@/lib/connection'
 import { actionProblem, clone } from '@/lib/deck'
 import { deviceModel } from '@/lib/device'
@@ -377,7 +377,7 @@ const times = (v: number) => `${v.toFixed(1)}×`
             >
               <span class="flex-1 text-[15px]">{{ t(s.label) }}</span>
               <span class="max-w-[55%] text-right text-[13px] leading-snug text-muted">
-                {{ describe(mapFor(fingers)[s.slot], labels, appNames) }}
+                {{ describeLocalized(mapFor(fingers)[s.slot], labels, appNames) }}
               </span>
               <ChevronRight :size="16" class="shrink-0 text-muted" aria-hidden="true" />
             </button>
@@ -435,7 +435,7 @@ const times = (v: number) => `${v.toFixed(1)}×`
           <h3 class="section">{{ t("Dictation setup") }}</h3>
           <section class="card py-3">
             <p class="text-[13px] leading-relaxed text-muted">
-              {{ dictationHelp }}
+              {{ t(dictationHelp) }}
             </p>
           </section>
           <h3 class="section">{{ t("Text compatibility") }}</h3>

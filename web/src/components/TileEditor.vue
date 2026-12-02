@@ -3,7 +3,7 @@ import { t } from '@/lib/i18n'
 import { Ban, Copy, Trash2 } from '@lucide/vue'
 import { computed, ref } from 'vue'
 import { appNames } from '@/lib/apps'
-import { describe } from '@/lib/actions'
+import { describeLocalized } from '@/lib/actions'
 import { labels } from '@/lib/connection'
 import { COLORS, LIMITS, actionProblem, clone } from '@/lib/deck'
 import type { Tile, TileIcon } from '@/lib/protocol'
@@ -41,7 +41,7 @@ function onEmoji(event: Event) {
   if (last) setIcon({ kind: 'emoji', text: last })
 }
 
-const placeholder = computed(() => describe(draft.value.action, labels.value, appNames.value))
+const placeholder = computed(() => describeLocalized(draft.value.action, labels.value, appNames.value))
 const symbolNames = Object.keys(SYMBOLS)
 
 function edited(): Tile {
@@ -100,7 +100,7 @@ function duplicate() {
       <section class="border-t border-line py-4">
         <h3 class="mb-2 text-[13px] font-medium tracking-wide text-muted uppercase">{{ t('Action') }}</h3>
         <ActionEditor v-model="draft.action" />
-        <p v-if="problem" class="mt-2 text-[13px] text-bad">{{ problem }}</p>
+        <p v-if="problem" class="mt-2 text-[13px] text-bad">{{ t(problem) }}</p>
       </section>
 
       <section class="border-t border-line py-4">

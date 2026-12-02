@@ -223,7 +223,7 @@ defineExpose({ focus: () => field.value?.focus() })
     <div class="rounded-2xl border border-line bg-surface-2 focus-within:border-accent/60">
       <div v-if="voice.active || voice.partial || voice.error" class="flex items-center gap-2 px-3 pt-2.5 text-[13px]" aria-live="polite">
         <span v-if="voice.active" class="size-2 shrink-0 rounded-full bg-bad" :style="{ transform: `scale(${1 + voice.level * 2.5})` }" />
-        <span v-if="voice.error" class="text-bad">{{ voice.error }}</span>
+        <span v-if="voice.error" class="text-bad">{{ t(voice.error) }}</span>
         <span v-else class="truncate text-muted">{{ voice.partial || t('Listening…') }}</span>
       </div>
       <textarea

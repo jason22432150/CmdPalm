@@ -9,6 +9,10 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Traditional Chinese (Taiwan) interface for macOS and the phone client, with English fallback and a local language selector on the phone.
+
 ## [1.1.0] - 2026-11-27
 
 A phone can no longer approve its own access, and you can let paired devices

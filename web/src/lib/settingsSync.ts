@@ -1,3 +1,4 @@
+import { t } from './i18n'
 // This device's settings, also kept on the Mac so they survive a cleared
 // browser and can be copied to another phone or tablet. localStorage stays the
 // primary store; the Mac's copy is applied only when it is newer.
@@ -320,7 +321,7 @@ export function copyFrom(preview: CopyPreview, selection: CopySelection): boolea
   // Reject the whole operation before touching local state, rather than
   // partially importing a setup or silently dropping keyboards past the limit.
   if (boards.length > LIMITS.boards) {
-    notify(`You can keep up to ${LIMITS.boards} keyboards. Select fewer keyboards or delete one here first.`, 'warning', 'settings')
+    notify(t('You can keep up to {count} keyboards. Select fewer keyboards or delete one here first.', { count: LIMITS.boards }), 'warning', 'settings')
     return false
   }
   const payload = buildPayload(prefs, boards)
@@ -329,7 +330,7 @@ export function copyFrom(preview: CopyPreview, selection: CopySelection): boolea
     return false
   }
   if (!replaceSynced(payload)) return false
-  notify(`Copied your selection from ${preview.device.name}.`, 'info', 'settings')
+  notify(t('Copied your selection from {device}.', { device: preview.device.name }), 'info', 'settings')
   return true
 }
 

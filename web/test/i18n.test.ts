@@ -21,6 +21,8 @@ describe('interface language', () => {
       expect(t('Trackpad')).toBe('觸控板')
       expect(t('Connect to {mac}', { mac: 'MacBook' })).toBe('連線至 MacBook')
       expect(t('constructor')).toBe('constructor')
+      expect(t('Step {number}: {problem}', { number: 2, problem: t('Choose an app.') })).toBe('步驟 2：請選擇應用程式。')
+      expect(t('Copied your selection from {device}.', { device: 'My {device} Mac' })).toBe('已從 My {device} Mac 複製選取項目。')
       languagePreference.value = 'en'
       expect(t('Trackpad')).toBe('Trackpad')
     } finally {

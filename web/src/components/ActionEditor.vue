@@ -3,7 +3,7 @@ import { t } from '@/lib/i18n'
 import { ArrowDown, ArrowUp, ChevronDown, Plus, Trash2, TriangleAlert } from '@lucide/vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { appNames, loadApps } from '@/lib/apps'
-import { ACTION_KINDS, MEDIA, SYSTEM, defaultAction, describe } from '@/lib/actions'
+import { ACTION_KINDS, MEDIA, SYSTEM, defaultAction, describeLocalized } from '@/lib/actions'
 import { labels, state } from '@/lib/connection'
 import { LIMITS } from '@/lib/deck'
 import type { Action, AppOp, MediaKey, MouseButton, SystemAction } from '@/lib/protocol'
@@ -297,7 +297,7 @@ const kindOf = (step: Action) => ACTION_KINDS.find((k) => k.kind === step.kind)
             <span class="w-5 text-[12px] text-faint tabular-nums">{{ i + 1 }}</span>
             <button type="button" class="flex min-w-0 flex-1 items-center gap-2 text-left" @click="openStep = openStep === i ? null : i">
               <component :is="symbol(kindOf(step)?.symbol)" :size="15" class="shrink-0 text-muted" />
-              <span class="truncate text-[14px]">{{ describe(step, labels, appNames) }}</span>
+              <span class="truncate text-[14px]">{{ describeLocalized(step, labels, appNames) }}</span>
               <ChevronDown :size="15" class="shrink-0 text-faint transition-transform" :class="openStep === i && 'rotate-180'" />
             </button>
             <button type="button" class="grid size-7 place-items-center text-muted disabled:opacity-30" :disabled="i === 0" :aria-label="t('Move up')" @click="moveStep(i, -1)">

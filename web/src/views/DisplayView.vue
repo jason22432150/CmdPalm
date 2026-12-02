@@ -54,12 +54,12 @@ const maxZoom = computed(() => {
 })
 const mode = computed({ get: () => settings.displayControls, set: value => { releaseAll(); settings.displayControls = value } })
 const placeholder = computed(() => {
-  if (screen.status === 'loading') return 'Finding displays…'
-  if (screen.needsPlay) return 'Tap to show the display'
-  if (screen.status === 'connecting') return screen.original ? 'Connecting HD view…' : 'Connecting video…'
-  if (screen.message) return screen.message
-  if (display.value) return 'Start viewing to see this display.'
-  return 'Choose a display to start viewing.'
+  if (screen.status === 'loading') return t('Finding displays…')
+  if (screen.needsPlay) return t('Tap to show the display')
+  if (screen.status === 'connecting') return screen.original ? t('Connecting HD view…') : t('Connecting video…')
+  if (screen.message) return t(screen.message)
+  if (display.value) return t('Start viewing to see this display.')
+  return t('Choose a display to start viewing.')
 })
 
 function activate() { if (video.value) activateScreen(video.value, picture.value) }
@@ -334,7 +334,7 @@ function up(event: PointerEvent) { pointers.delete(event.pointerId); beginGestur
           </template>
           <button v-if="screen.needsPlay" type="button" class="flex min-h-11 items-center gap-2 rounded-full bg-accent px-4 text-[13px] font-semibold text-accent-text" @click="playViewing"><Play :size="16" />{{ t("Show display") }}</button>
         </div>
-        <p v-if="live && screen.message" class="absolute top-2 right-2 left-2 rounded-lg bg-black/75 px-3 py-2 text-center text-[12px] text-white" role="status">{{ screen.message }}</p>
+        <p v-if="live && screen.message" class="absolute top-2 right-2 left-2 rounded-lg bg-black/75 px-3 py-2 text-center text-[12px] text-white" role="status">{{ t(screen.message) }}</p>
         </div>
         <div v-if="live && !compactPreview" class="flex shrink-0 items-center justify-between gap-1 px-2 py-1">
           <button
