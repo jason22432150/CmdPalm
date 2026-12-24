@@ -303,11 +303,52 @@ impl MacSink {
 
     fn mouse_move(&mut self, dx: f64, dy: f64, event_flags: u64, drag: Option<MouseButton>) {
         let start = self.current_position();
-        let target = self.clamp_to_displays(CGPoint { x: start.x + dx, y: start.y + dy });
-        self.mouse_move_to(target, dx, dy, event_flags, drag);
+        self.mouse_move_from(start, dx, dy, event_flags, drag);
     }
 
-    fn mouse_move_to(&mut self, target: CGPoint, dx: f64, dy: f64, event_flags: u64, drag: Option<MouseButton>) {
+    fn mouse_move_from(&mut self, start: CGPoint, dx: f64, dy: f64, event_flags: u64, drag: Option<MouseButton>) {
+        let target = self.clamp_to_displays(CGPoint { x: start.x + dx, y: start.y + dy });
+        let posted = self.mouse_move_to(target, dx, dy, event_flags, drag);
+        // Only relative touchpad motion has a starting point and a display-edge clamp.
+        // Absolute Display moves reuse the posting routine, but not this trace.
+        if !crate::touchpad_debug::enabled() {
+            return;
+        }
+        if posted {
+            let observed = self.os_cursor();
+            crate::touchpad_debug::record(
+                "macEventPosted",
+                serde_json::json!({
+                    "dx": dx,
+                    "dy": dy,
+                    "startX": start.x,
+                    "startY": start.y,
+                    "targetX": target.x,
+                    "targetY": target.y,
+                    "clamped": (start.x + dx - target.x).abs() > 0.001 || (start.y + dy - target.y).abs() > 0.001,
+                    "observedAfterImmediateX": observed.x,
+                    "observedAfterImmediateY": observed.y,
+                    "observationMayBeStale": true,
+                }),
+            );
+        } else {
+            crate::touchpad_debug::record(
+                "macEventCreationFailed",
+                serde_json::json!({
+                    "dx": dx, "dy": dy,
+                }),
+            );
+        }
+    }
+
+    fn mouse_move_to(
+        &mut self,
+        target: CGPoint,
+        dx: f64,
+        dy: f64,
+        event_flags: u64,
+        drag: Option<MouseButton>,
+    ) -> bool {
         let (event_type, button) = match drag {
             None => (CGEventType::MouseMoved, CGMouseButton(0)),
             Some(MouseButton::Left) => (CGEventType::LeftMouseDragged, CGMouseButton(0)),
@@ -315,15 +356,7 @@ impl MacSink {
             Some(other) => (CGEventType::OtherMouseDragged, CGMouseButton(button_number(other))),
         };
         let Some(event) = CGEvent::new_mouse_event(self.source(), event_type, target, button) else {
-            if crate::touchpad_debug::enabled() {
-                crate::touchpad_debug::record(
-                    "macEventCreationFailed",
-                    serde_json::json!({
-                        "dx": dx, "dy": dy,
-                    }),
-                );
-            }
-            return;
+            return false;
         };
         // Raw deltas matter to games, 3D tools and pointer-locked web pages.
         // Like a real mouse's, they keep coming when the pointer is held at
@@ -344,25 +377,8 @@ impl MacSink {
         let caps = self.caps_flag();
         CGEvent::set_flags(Some(&event), CGEventFlags(event_flags | caps));
         Self::post(&event);
-        if crate::touchpad_debug::enabled() {
-            let observed = self.os_cursor();
-            crate::touchpad_debug::record(
-                "macEventPosted",
-                serde_json::json!({
-                    "dx": dx,
-                    "dy": dy,
-                    "startX": start.x,
-                    "startY": start.y,
-                    "targetX": target.x,
-                    "targetY": target.y,
-                    "clamped": (start.x + dx - target.x).abs() > 0.001 || (start.y + dy - target.y).abs() > 0.001,
-                    "observedAfterImmediateX": observed.x,
-                    "observedAfterImmediateY": observed.y,
-                    "observationMayBeStale": true,
-                }),
-            );
-        }
         self.position = Some(target);
+        true
     }
 
     fn mouse_button(&mut self, button: MouseButton, down: bool, clicks: i64, event_flags: u64) {
@@ -688,6 +704,27 @@ mod tests {
 
     pub(super) fn record(event: &CGEvent) {
         EVENTS.with_borrow_mut(|events| events.push(CGEvent::new_copy(Some(event)).unwrap()));
+    }
+
+    #[test]
+    fn relative_motion_clamps_location_but_keeps_raw_deltas() {
+        let mut sink = MacSink::new();
+        sink.displays =
+            vec![CGRect { origin: CGPoint { x: -1600.0, y: -200.0 }, size: CGSize { width: 1600.0, height: 1000.0 } }];
+        sink.displays_at = Some(Instant::now());
+        let start = CGPoint { x: -25.0, y: 300.0 };
+        sink.mouse_move_from(start, 100.0, -25.0, flags::SHIFT, Some(MouseButton::Left));
+        let events = EVENTS.take();
+        assert_eq!(events.len(), 1);
+        let event = Some(&*events[0]);
+        assert_eq!(CGEvent::r#type(event), CGEventType::LeftMouseDragged);
+        let location = CGEvent::location(event);
+        assert_eq!(sink.position, Some(CGPoint { x: -0.001, y: 275.0 }));
+        assert!((location.x + 0.001).abs() < 0.01);
+        assert_eq!(location.y, 275.0);
+        assert_eq!(CGEvent::integer_value_field(event, CGEventField::MouseEventDeltaX), 100);
+        assert_eq!(CGEvent::integer_value_field(event, CGEventField::MouseEventDeltaY), -25);
+        assert_ne!(CGEvent::flags(event).0 & flags::SHIFT, 0);
     }
 
     #[test]
