@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onDeactivated, reactive, ref, watch } from 'vue'
+import { computed, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref, shallowReactive, watch } from 'vue'
 import { pointer, runAction } from '@/lib/connection'
 import { GestureRecognizer, type Direction, type GestureHandler } from '@/lib/gestures'
 import { haptic, holdPointer } from '@/lib/haptics'
 import { onPageHidden } from '@/lib/heldPointers'
 import { beginPointerGesture, buttonDown, buttonUp, click, tap } from '@/lib/input'
 import { Key } from '@/lib/keys'
-import { layout } from '@/lib/layout'
+import { activeTrackpad, layout } from '@/lib/layout'
 import { PointerGain } from '@/lib/pointerGain'
 import { recordGestureMove, recordPointer, recordTouchpadReset } from '@/lib/touchpadDebug'
 import { GestureKind, Mod, ScrollPhase } from '@/lib/protocol'
@@ -27,7 +27,10 @@ const reach = computed(() => {
   const name = side === 'left' ? 'Left' : 'Right'
   return { [`margin${name}`]: '-0.5rem', [`borderTop${name}Radius`]: '0px', [`borderBottom${name}Radius`]: '0px' }
 })
-const touches = reactive(new Map<number, { x: number; y: number }>())
+type Point = { x: number; y: number }
+const touches = new Map<number, Point>()
+const dots = shallowReactive(new Map<number, Point>())
+let dotFrame: number | undefined
 const dragging = ref(false)
 const debugTrail = ref<{ x: number; y: number }[]>([])
 let debugPrimary: number | null = null
@@ -119,26 +122,50 @@ function resetSurface() {
   recognizer.reset()
   dragging.value = false
   touches.clear()
+  dots.clear()
+  if (dotFrame !== undefined) cancelAnimationFrame(dotFrame)
+  dotFrame = undefined
 }
-onBeforeUnmount(resetSurface)
+function activate() {
+  if (surface.value?.isConnected) activeTrackpad.value = surface.value
+}
 // A finger down when the tab changes, control pauses, or the page hides never
 // reports lifting; without this it would count as a second finger on return,
 // turning pointing into scrolling, or leave drag lock visually stuck.
-onDeactivated(resetSurface)
+function deactivate() {
+  if (activeTrackpad.value === surface.value) activeTrackpad.value = undefined
+  resetSurface()
+}
+onMounted(activate)
+onActivated(activate)
+onBeforeUnmount(deactivate)
+onDeactivated(deactivate)
 onPageHidden(resetSurface)
 
-function local(event: PointerEvent) {
-  const rect = surface.value!.getBoundingClientRect()
+// Keep samples in screen coordinates; transform only when drawing or tracing.
+function surfacePoint(x: number, y: number, rect: DOMRect) {
   if (props.sideways) {
     return settings.sidewaysTrackpadTurn === 'left'
-      ? { x: event.clientY - rect.top, y: rect.right - event.clientX }
-      : { x: rect.bottom - event.clientY, y: event.clientX - rect.left }
+      ? { x: y - rect.top, y: rect.right - x }
+      : { x: rect.bottom - y, y: x - rect.left }
   }
-  return { x: event.clientX - rect.left, y: event.clientY - rect.top }
+  return { x: x - rect.left, y: y - rect.top }
+}
+
+// Gesture recognition needs every sample. Touch feedback only needs the last
+// position of each finger and one set of bounds for the entire paint.
+function scheduleDots() {
+  if (!settings.showTouches || dotFrame !== undefined) return
+  dotFrame = requestAnimationFrame(() => {
+    dotFrame = undefined
+    if (!surface.value || !touches.size || !settings.showTouches) return
+    const rect = surface.value.getBoundingClientRect()
+    for (const [id, point] of touches) dots.set(id, surfacePoint(point.x, point.y, rect))
+  })
 }
 
 function debugPosition(event: PointerEvent) {
-  const p = local(event)
+  const p = surfacePoint(event.clientX, event.clientY, surface.value!.getBoundingClientRect())
   const transform = surface.value ? getComputedStyle(surface.value).transform : 'none'
   return { ...p, transform }
 }
@@ -154,8 +181,8 @@ function onDown(event: PointerEvent) {
   if (event.pointerType === 'mouse' && event.button !== 0) return
   holdPointer(event)
   surface.value?.setPointerCapture(event.pointerId)
-  const p = local(event)
-  touches.set(event.pointerId, p)
+  touches.set(event.pointerId, { x: event.clientX, y: event.clientY })
+  scheduleDots()
   if (settings.touchpadDebug) {
     const pos = debugPosition(event)
     recordPointer('pointerdown', event, pos.x, pos.y, touches.size, false, pos.transform)
@@ -169,9 +196,11 @@ function onDown(event: PointerEvent) {
 }
 
 function onMove(event: PointerEvent) {
-  if (!touches.has(event.pointerId)) return
-  // Re-rendering the touch dots is the only reason to update the reactive map.
-  if (settings.showTouches) touches.set(event.pointerId, local(event))
+  const point = touches.get(event.pointerId)
+  if (!point) return
+  point.x = event.clientX
+  point.y = event.clientY
+  scheduleDots()
   const events = typeof event.getCoalescedEvents === 'function' ? event.getCoalescedEvents() : []
   for (const e of events.length ? events : [event]) {
     if (settings.touchpadDebug) {
@@ -196,6 +225,7 @@ function onUp(event: PointerEvent) {
     recordPointer('pointerup', event, pos.x, pos.y, touches.size, false, pos.transform)
     if (debugPrimary === event.pointerId) debugPrimary = null
   }
+  dots.delete(event.pointerId)
   recognizer.up(event.pointerId, event.timeStamp)
 }
 
@@ -206,6 +236,7 @@ function onCancel(event: PointerEvent) {
     recordPointer(event.type === 'lostpointercapture' ? 'lostpointercapture' : 'pointercancel', event, pos.x, pos.y, touches.size, false, pos.transform)
     if (debugPrimary === event.pointerId) debugPrimary = null
   }
+  dots.delete(event.pointerId)
   recognizer.cancel(event.pointerId)
 }
 </script>
@@ -229,7 +260,7 @@ function onCancel(event: PointerEvent) {
     <div class="grain pointer-events-none absolute inset-0" />
     <template v-if="settings.showTouches">
       <span
-        v-for="[id, t] in touches"
+        v-for="[id, t] in dots"
         :key="id"
         class="touch-dot pointer-events-none absolute top-0 left-0 size-14 -translate-x-1/2 -translate-y-1/2 rounded-full"
         :style="{ transform: `translate3d(${t.x}px, ${t.y}px, 0)` }"

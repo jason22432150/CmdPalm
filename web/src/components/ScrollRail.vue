@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { ChevronDown, ChevronUp } from '@lucide/vue'
-import { computed, onBeforeUnmount, onDeactivated, onMounted, ref, watch } from 'vue'
-import { pointer, state } from '@/lib/connection'
+import { computed, onBeforeUnmount, onDeactivated, ref, watch } from 'vue'
+import { pointer } from '@/lib/connection'
 import { haptic } from '@/lib/haptics'
+import { onPageHidden } from '@/lib/heldPointers'
 import { beginPointerGesture } from '@/lib/input'
 import { ScrollPhase } from '@/lib/protocol'
 import { settings } from '@/lib/settings'
@@ -141,23 +142,11 @@ function abandon() {
   if (began) pointer.scroll(ScrollPhase.Cancelled, 0, 0)
 }
 
-const onVisibility = () => {
-  if (document.hidden) abandon()
-}
-onMounted(() => document.addEventListener('visibilitychange', onVisibility))
-watch(
-  () => [state.status, state.paused] as const,
-  ([status, paused]) => {
-    if (status !== 'connected' || paused) abandon()
-  },
-)
+onPageHidden(abandon)
 watch(() => settings.scrollStrip, abandon)
 watch(() => props.sideways ? settings.sidewaysTrackpadTurn : null, abandon)
 onDeactivated(abandon)
-onBeforeUnmount(() => {
-  document.removeEventListener('visibilitychange', onVisibility)
-  abandon()
-})
+onBeforeUnmount(abandon)
 
 const listeners = {
   pointerdown: down,

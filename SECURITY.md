@@ -103,12 +103,13 @@ voice typing is unavailable rather than sent to a server.
 
 A paired device can do anything you can do with a keyboard and mouse, except
 approve access in CmdPalm itself: CmdPalm's approval prompts, and the settings
-that turn on screen mirroring or shell commands, ignore clicks and keys CmdPalm
-generates for a device. Approve them with this Mac's own trackpad, mouse or
-keyboard. If every paired device is yours, you can turn on **Let paired devices
-approve requests** in **Settings → Devices**; turning it on needs the Mac's own
-input. A device can still use other apps on the Mac, so pair only devices you
-trust. Beyond that:
+that turn on screen mirroring, shell commands, PIN pairing, pairing requests
+or connections through a local proxy, ignore clicks and keys CmdPalm generates
+for a device. Approve them with this Mac's own trackpad, mouse or keyboard.
+If every paired device is yours, you can turn on **Let paired devices approve
+requests** in **Settings → Devices**, which lets paired devices do all of
+this; turning it on needs the Mac's own input. A device can still use other
+apps on the Mac, so pair only devices you trust. Beyond that:
 
 - **Shell commands** from deck buttons are off until you allow them in
   **Settings → Deck**, and turning them on asks for confirmation.
@@ -147,9 +148,9 @@ attacker could modify signaling or steal a pairing token. The existing HTTPS
 connection is recommended. Direct local UDP connectivity is required; no
 public STUN/TURN service or cloud relay is contacted.
 
-Screen mirroring stops when the phone leaves Display, is backgrounded, or loses
-its connection, and when the Mac pauses, locks, sleeps, revokes access, loses
-the selected display, or stops capture. The Mac also expires a viewing lease
+Screen mirroring stops when the phone leaves Display without pinning the preview,
+is backgrounded, or loses its connection, and when the Mac pauses, locks, sleeps,
+revokes access, loses the selected display, or stops capture. The Mac also expires a viewing lease
 after four seconds without a visible phone's renewal. While a device is
 viewing, the Mac's displays do not idle to sleep; locking or sleeping the Mac
 still ends the view. Stop and revocation

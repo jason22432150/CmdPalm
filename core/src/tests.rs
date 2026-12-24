@@ -10,11 +10,13 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpStream;
 use tokio_tungstenite::tungstenite::Message;
 
-use crate::api::{DeckSummary, DisplayCommand, HostConfig, HostDelegate, HostEvent, LinkHost, NativeCommand};
+use crate::api::{
+    DeckSummary, DisplayCommand, HostConfig, HostDelegate, HostEvent, LinkHost, NativeCommand, WindowDisplayList,
+};
 use crate::host::{CoreHost, Shared};
-use crate::input::{EventSink, InputEngine, SharedRecorder, Synth};
+use crate::input::{DisplayAction, DisplayPoint, EventSink, InputEngine, SharedRecorder, Synth};
 use crate::keycodes::{KEY_C, KEY_COMMAND, KEY_Q, KEY_RETURN, KEY_RIGHT_COMMAND, KEY_V, flags, mods};
-use crate::protocol::{AppEntry, AppOp};
+use crate::protocol::{AppEntry, AppOp, MouseButton};
 
 type VoiceCallback = Box<dyn Fn(u64, Option<u32>) + Send>;
 
@@ -75,11 +77,40 @@ impl HostDelegate for MockDelegate {
         self.opened.lock().unwrap().push(id);
         true
     }
+    fn supports_window_moves(&self) -> bool {
+        true
+    }
+    fn window_displays(&self, app_id: Option<String>) -> WindowDisplayList {
+        WindowDisplayList {
+            displays: vec![
+                crate::protocol::DisplayInfo {
+                    id: "external".into(),
+                    name: "External".into(),
+                    width: 1920,
+                    height: 1080,
+                    main: false,
+                },
+                crate::protocol::DisplayInfo {
+                    id: "built-in".into(),
+                    name: "Built-in".into(),
+                    width: 1920,
+                    height: 1080,
+                    main: true,
+                },
+            ],
+            current_display_id: app_id.filter(|id| id == "com.apple.Safari").map(|_| "built-in".into()),
+        }
+    }
+    fn move_window(&self, _: u64, app_id: String, display_id: String) -> Option<String> {
+        self.call(format!("move {app_id} to {display_id}"));
+        None
+    }
     fn open_url(&self, url: String) -> bool {
         self.call(format!("url {url}"));
         true
     }
-    fn native(&self, _command: NativeCommand) -> bool {
+    fn native(&self, command: NativeCommand) -> bool {
+        self.call(format!("native {command:?}"));
         true
     }
     fn run_shortcut(&self, name: String) -> bool {
@@ -160,6 +191,7 @@ fn fixture_with(paced: bool) -> Fixture {
     std::fs::create_dir_all(web.join("assets")).unwrap();
     std::fs::write(web.join("index.html"), "<!doctype html><title>CmdPalm</title>").unwrap();
     std::fs::write(web.join("assets/app-1234.js"), "console.log(1)").unwrap();
+    std::fs::write(web.join("assets/app-1234.js.gz"), b"compressed fixture bytes").unwrap();
     let config = HostConfig {
         port: 0,
         data_dir: dir.path().join("data").to_string_lossy().into(),
@@ -376,7 +408,9 @@ fn screen_video_negotiates_over_plain_websocket_and_stops_before_accepting_late_
     f.rt.block_on(async {
         let mut ws = connect(f.port).await;
         send(&mut ws, hello("video-peer", json!({"method":"pin", "pin":f.host.pairing_info().pin}))).await;
-        recv_kind(&mut ws, "welcome").await;
+        let features = &recv_kind(&mut ws, "welcome").await["features"];
+        assert_eq!(features["displayTouch"], true);
+        assert_eq!(features["displayTransform"], true);
         f.host.set_display_allowed("video-peer".into(), true);
         recv_kind(&mut ws, "displayAccess").await;
         let session = f.host.connected_devices()[0].session;
@@ -394,12 +428,15 @@ fn screen_video_negotiates_over_plain_websocket_and_stops_before_accepting_late_
         builder.codec_config().clear();
         builder.codec_config().add_h264(108.into(), Some(109.into()), true, 0x42e01f);
         let mut receiver = builder.build(Instant::now());
-        receiver.add_local_candidate(Candidate::host(local, "udp").unwrap());
-        while !matches!(receiver.poll_output().unwrap(), Output::Timeout(_)) {}
         let mut change = receiver.sdp_api();
         change.add_media(MediaKind::Video, Direction::RecvOnly, None, None, None);
         let (offer, pending) = change.apply().unwrap();
+        // Like a phone that has not finished gathering: the Mac gets no
+        // candidate in the offer and no second signaling message.
+        assert!(!offer.to_sdp_string().contains("a=candidate:"));
         send(&mut ws, json!({"t":"displayStart", "id":2, "displayId":"test", "quality":"auto", "sdp":offer.to_sdp_string()})).await;
+        receiver.add_local_candidate(Candidate::host(local, "udp").unwrap());
+        while !matches!(receiver.poll_output().unwrap(), Output::Timeout(_)) {}
         let answer = loop {
             let answer = recv_kind(&mut ws, "displayState").await;
             if answer["state"] == "answer" { break answer; }
@@ -445,14 +482,60 @@ fn screen_video_negotiates_over_plain_websocket_and_stops_before_accepting_late_
         };
         assert!(!received.is_empty());
         let generation = generation.expect("capture must start only after video negotiation");
+        f.host.set_display_target(session, generation, Some(1));
+        f.host.set_display_target(session, generation + 1, Some(2));
+        let zoom = |id, phase| json!({"t":"displayTransform", "id":id, "x":0.25, "y":0.5, "scale":1.5, "rotation":0, "phase":phase});
+        send(&mut ws, zoom(1, "begin")).await;
+        send(&mut ws, zoom(2, "change")).await;
+        send(&mut ws, zoom(2, "begin")).await;
+        send(&mut ws, zoom(2, "end")).await;
+        send(&mut ws, json!({"t":"displayTouch", "id":2, "op":"smartZoom", "x":0.25, "y":0.5})).await;
+        send(&mut ws, json!({"t":"displayTap", "id":1, "x":0.25, "y":0.5})).await;
+        send(&mut ws, json!({"t":"displayTap", "id":2, "x":1.0, "y":0.5})).await;
+        send(&mut ws, json!({"t":"displayTouch", "id":2, "op":"dragStart", "x":0.25, "y":-0.1})).await;
+        send(&mut ws, json!({"t":"displayTouch", "id":1, "op":"rightClick", "x":0.25, "y":0.5})).await;
+        send(&mut ws, json!({"t":"displayTap", "id":2, "x":0.25, "y":0.5})).await;
+        send(&mut ws, json!({"t":"displayTouch", "id":2, "op":"dragStart", "x":0.25, "y":0.5})).await;
+        send(&mut ws, json!({"t":"displayTouch", "id":2, "op":"move", "x":0.5, "y":0.5})).await;
+        send(&mut ws, json!({"t":"ping", "id":986})).await;
+        recv_kind(&mut ws, "pong").await;
+        let point = DisplayPoint { display_id: 1, x: 0.25, y: 0.5 };
+        let moved = DisplayPoint { x: 0.5, ..point };
+        f.shared.flush_engine();
+        let transform = |kind, phase, value| Synth::Display { point, action: DisplayAction::Gesture { kind, phase, value }, flags: 0 };
+        assert_eq!(f.recorder.take(), [
+            transform(crate::input::GestureKind::Zoom, 1, 0.5),
+            transform(crate::input::GestureKind::Zoom, 4, 0.0),
+            transform(crate::input::GestureKind::SmartZoom, 0, 0.0),
+            Synth::Display { point, action: DisplayAction::Click(MouseButton::Left, 1), flags: 0 },
+            Synth::Display { point, action: DisplayAction::Down, flags: 0 },
+            Synth::Display { point: moved, action: DisplayAction::Drag, flags: 0 },
+        ]);
+        f.host.set_display_target(session, generation, None);
+        send(&mut ws, json!({"t":"displayTap", "id":2, "x":0.25, "y":0.5})).await;
+        send(&mut ws, json!({"t":"ping", "id":985})).await;
+        recv_kind(&mut ws, "pong").await;
+        f.shared.flush_engine();
+        assert_eq!(f.recorder.take(), [Synth::Display { point: moved, action: DisplayAction::Up, flags: 0 }]);
+
+        f.host.set_display_target(session, generation, Some(1));
+        send(&mut ws, json!({"t":"displayTouch", "id":2, "op":"dragStart", "x":0.25, "y":0.5})).await;
         send(&mut ws, json!({"t":"displayStop", "id":1})).await;
         send(&mut ws, json!({"t":"ping", "id":987})).await;
         recv_kind(&mut ws, "pong").await;
+        f.shared.flush_engine();
+        assert_eq!(f.recorder.take(), [Synth::Display { point, action: DisplayAction::Down, flags: 0 }]);
         assert!(f.host.display_frame(session, generation, vec![0,0,0,1,0x65,0x88,0x84,0x21], timestamp, true), "an old stop cannot cancel the current view");
         send(&mut ws, json!({"t":"displayStop", "id":2})).await;
         loop { if recv_kind(&mut ws, "displayState").await["state"] == "stopped" { break; } }
         assert!(!f.host.display_frame(session, generation, vec![1], timestamp, true));
         assert!(f.delegate.display_commands.lock().unwrap().contains(&(session, DisplayCommand::Stop { generation })));
+        f.host.set_display_target(session, generation, Some(1));
+        send(&mut ws, json!({"t":"displayTap", "id":2, "x":0.25, "y":0.5})).await;
+        send(&mut ws, json!({"t":"ping", "id":988})).await;
+        recv_kind(&mut ws, "pong").await;
+        f.shared.flush_engine();
+        assert_eq!(f.recorder.take(), [Synth::Display { point, action: DisplayAction::Up, flags: 0 }], "stopping must release a drag and reject late taps");
 
         // A client may reuse its own request ID. Late native failures and
         // cleanup from the prior worker must not cancel that replacement.
@@ -1091,6 +1174,270 @@ fn serves_the_web_client_and_guards_icons() {
         let info = get("/api/info").await;
         assert!(info.contains("\"name\":\"Test Mac\""));
         assert!(get("/cmdpalm.crt").await.starts_with("HTTP/1.1 200"));
+    });
+}
+
+#[test]
+fn active_app_is_sent_only_to_devices_that_follow_it() {
+    let f = fixture();
+    f.host.set_pin_shown(true);
+    f.host.set_active_app(Some("com.apple.finder".into()));
+    f.rt.block_on(async {
+        let mut following = connect(f.port).await;
+        send(&mut following, hello("following", json!({"method":"pin", "pin":f.host.pairing_info().pin}))).await;
+        assert_eq!(recv_kind(&mut following, "welcome").await["features"]["activeApp"], true);
+        let mut other = connect(f.port).await;
+        send(&mut other, hello("other", json!({"method":"pin", "pin":f.host.pairing_info().pin}))).await;
+        recv_kind(&mut other, "welcome").await;
+
+        send(&mut following, json!({"t":"followActiveApp","enabled":true})).await;
+        assert_eq!(recv_kind(&mut following, "activeApp").await["appId"], "com.apple.finder");
+        f.host.set_active_app(Some("com.apple.Safari".into()));
+        assert_eq!(recv_kind(&mut following, "activeApp").await["appId"], "com.apple.Safari");
+        send(&mut other, json!({"t":"ping","id":1})).await;
+        assert_eq!(recv(&mut other).await, json!({"t":"pong","id":1}));
+
+        send(&mut following, json!({"t":"followActiveApp","enabled":false})).await;
+        send(&mut following, json!({"t":"ping","id":2})).await;
+        assert_eq!(recv(&mut following).await, json!({"t":"pong","id":2}));
+        f.host.set_active_app(None);
+        send(&mut following, json!({"t":"ping","id":3})).await;
+        assert_eq!(recv(&mut following).await, json!({"t":"pong","id":3}));
+        send(&mut following, json!({"t":"followActiveApp","enabled":true})).await;
+        assert_eq!(recv_kind(&mut following, "activeApp").await["appId"], Value::Null);
+    });
+}
+
+#[test]
+fn finding_the_pointer_needs_no_viewing_lease_and_never_posts_input() {
+    let f = fixture();
+    f.host.set_pin_shown(true);
+    f.rt.block_on(async {
+        let mut ws = connect(f.port).await;
+        send(&mut ws, hello("pointer-peer", json!({"method":"pin","pin":f.host.pairing_info().pin}))).await;
+        let welcome = recv_kind(&mut ws, "welcome").await;
+        assert_eq!(welcome["features"]["display"], false);
+        assert_eq!(welcome["features"]["findPointer"], true);
+
+        let action = json!({"kind":"system","name":"findPointer"});
+        send(&mut ws, json!({"t":"action","id":1,"action":action})).await;
+        let reply = recv_kind(&mut ws, "actionResult").await;
+        assert_eq!(reply["id"], 1);
+        assert_eq!(reply["ok"], true);
+        f.host.set_paused(true);
+        send(&mut ws, json!({"t":"action","id":2,"action":action})).await;
+        let reply = recv_kind(&mut ws, "actionResult").await;
+        assert_eq!(reply["id"], 2);
+        assert_eq!(reply["ok"], false);
+    });
+    assert_eq!(f.delegate.calls.lock().unwrap().as_slice(), [("native FindPointer".into(), 0)]);
+    assert!(f.recorder.take().is_empty());
+    assert!(f.delegate.display_commands.lock().unwrap().is_empty());
+}
+
+#[test]
+fn app_windows_can_move_without_screen_access_and_obey_pause() {
+    let f = fixture();
+    f.host.set_pin_shown(true);
+    f.rt.block_on(async {
+        let mut ws = connect(f.port).await;
+        send(&mut ws, hello("window-peer", json!({"method":"pin","pin":f.host.pairing_info().pin}))).await;
+        let welcome = recv_kind(&mut ws, "welcome").await;
+        assert_eq!(welcome["features"]["display"], false);
+        assert_eq!(welcome["features"]["windowMoves"], true);
+
+        send(&mut ws, json!({"t":"windowDisplays","id":12})).await;
+        let reply = recv_kind(&mut ws, "windowDisplays").await;
+        assert_eq!(reply["id"], 12);
+        assert_eq!(reply["displays"][0]["id"], "external");
+        assert!(reply.get("currentDisplayId").is_none());
+
+        send(&mut ws, json!({"t":"windowDisplays","id":15,"appId":"com.apple.Safari"})).await;
+        let reply = recv_kind(&mut ws, "windowDisplays").await;
+        assert_eq!(reply["id"], 15);
+        assert_eq!(reply["currentDisplayId"], "built-in");
+
+        send(&mut ws, json!({"t":"moveWindow","id":13,"appId":"com.apple.Safari","displayId":"external"})).await;
+        let reply = recv_kind(&mut ws, "actionResult").await;
+        assert_eq!(reply["id"], 13);
+        assert_eq!(reply["ok"], true);
+        assert_eq!(f.delegate.calls.lock().unwrap().as_slice(), [("move com.apple.Safari to external".into(), 0)]);
+
+        f.host.set_paused(true);
+        send(&mut ws, json!({"t":"moveWindow","id":14,"appId":"com.apple.Safari","displayId":"external"})).await;
+        let reply = recv_kind(&mut ws, "actionResult").await;
+        assert_eq!(reply["id"], 14);
+        assert_eq!(reply["ok"], false);
+        assert_eq!(f.delegate.calls.lock().unwrap().len(), 1);
+
+        send(&mut ws, json!({"t":"windowDisplays","id":16,"appId":"com.apple.Safari"})).await;
+        let reply = recv_kind(&mut ws, "windowDisplays").await;
+        assert_eq!(reply["id"], 16);
+        assert_eq!(reply["displays"].as_array().unwrap().len(), 2);
+        assert!(reply.get("currentDisplayId").is_none());
+    });
+}
+
+#[test]
+fn names_new_home_screen_installations_after_the_current_mac() {
+    let f = fixture();
+    f.host.set_pin_shown(true);
+    std::fs::write(
+        std::path::Path::new(&f.config.web_root).join("manifest.webmanifest"),
+        r#"{"id":"/","name":"CmdPalm","short_name":"CmdPalm","start_url":"/","display":"standalone"}"#,
+    )
+    .unwrap();
+    f.rt.block_on(async {
+        let port = f.port;
+        let get = |path: &'static str, etag: String| async move {
+            let mut tcp = TcpStream::connect(("127.0.0.1", port)).await.unwrap();
+            let request = format!(
+                "GET {path} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nConnection: close\r\nIf-None-Match: {etag}\r\n\r\n"
+            );
+            tcp.write_all(request.as_bytes()).await.unwrap();
+            let mut output = String::new();
+            tcp.read_to_string(&mut output).await.unwrap();
+            output
+        };
+        let manifest_path = "/manifest.webmanifest";
+        let first = get(manifest_path, "\"old\"".into()).await;
+        let (head, body) = first.split_once("\r\n\r\n").unwrap();
+        let etag = head.lines().find_map(|line| line.strip_prefix("ETag: ")).unwrap();
+        let manifest: serde_json::Value = serde_json::from_str(body).unwrap();
+        assert_eq!(manifest["name"], "Test Mac · CmdPalm");
+        assert_eq!(manifest["short_name"], "Test Mac");
+        assert_eq!(manifest["id"], "/");
+        assert_eq!(manifest["start_url"], "/");
+        assert!(get(manifest_path, etag.into()).await.starts_with("HTTP/1.1 304"));
+
+        let mut config = f.config.clone();
+        config.computer_name = "Studio \"M2\"".into();
+        f.host.update_config(config);
+        let updated = get(manifest_path, etag.into()).await;
+        assert!(updated.starts_with("HTTP/1.1 200"));
+        let manifest: serde_json::Value = serde_json::from_str(updated.split_once("\r\n\r\n").unwrap().1).unwrap();
+        assert_eq!(manifest["name"], "Studio \"M2\" · CmdPalm");
+
+        for (index, (name, label)) in [
+            ("Rahat's MacBook Pro", "Rah…Book Pro"),
+            ("Rahat's Mac Pro", "Rah…Mac Pro"),
+            ("Rahat's Mac mini", "Rah…Mac mini"),
+            ("Me\u{301}lanie's editing workstation", "Me\u{301}l…kstation"),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let mut config = f.config.clone();
+            config.computer_name = name.into();
+            f.host.update_config(config);
+            let response = get(manifest_path, String::new()).await;
+            let manifest: serde_json::Value = serde_json::from_str(response.split_once("\r\n\r\n").unwrap().1).unwrap();
+            assert_eq!(manifest["name"], format!("{label} · CmdPalm"));
+            assert_eq!(manifest["short_name"], label);
+            assert_eq!(manifest["id"], "/");
+            assert_eq!(manifest["start_url"], "/");
+
+            let info = get("/api/info", String::new()).await;
+            let info: serde_json::Value = serde_json::from_str(info.split_once("\r\n\r\n").unwrap().1).unwrap();
+            assert_eq!(info["name"], name);
+            assert_eq!(info["homeScreenName"], label);
+
+            let mut ws = connect(port).await;
+            send(
+                &mut ws,
+                hello(&format!("mac-label-{index}"), json!({"method":"pin","pin":f.host.pairing_info().pin})),
+            )
+            .await;
+            let welcome = recv_kind(&mut ws, "welcome").await;
+            assert_eq!(welcome["host"]["name"], name);
+            assert_eq!(welcome["host"]["homeScreenName"], label);
+        }
+    });
+}
+
+#[test]
+fn serves_gzip_web_assets_only_when_accepted() {
+    let f = fixture();
+    f.rt.block_on(async {
+        let port = f.port;
+        let get = |path: &'static str, headers: String| async move {
+            let mut tcp = TcpStream::connect(("127.0.0.1", port)).await.unwrap();
+            tcp.write_all(
+                format!("GET {path} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nConnection: close\r\n{headers}\r\n")
+                    .as_bytes(),
+            )
+            .await
+            .unwrap();
+            let mut out = Vec::new();
+            tcp.read_to_end(&mut out).await.unwrap();
+            let split = out.windows(4).position(|w| w == b"\r\n\r\n").unwrap();
+            (String::from_utf8_lossy(&out[..split]).into_owned(), out[split + 4..].to_vec())
+        };
+
+        let (gzip_head, gzip_body) = get("/assets/app-1234.js", "Accept-Encoding: gzip, br\r\n".into()).await;
+        assert!(gzip_head.starts_with("HTTP/1.1 200"), "{gzip_head}");
+        assert!(gzip_head.contains("Content-Encoding: gzip"));
+        assert!(gzip_head.contains("Content-Type: text/javascript; charset=utf-8"));
+        assert!(gzip_head.contains("Vary: Accept-Encoding"));
+        assert!(gzip_head.contains("Cache-Control: public, max-age=31536000, immutable"));
+        assert_eq!(gzip_body, b"compressed fixture bytes");
+        assert!(gzip_head.contains(&format!("Content-Length: {}", gzip_body.len())));
+        let gzip_etag = gzip_head
+            .split("\r\n")
+            .find_map(|line| line.strip_prefix("ETag: "))
+            .expect("gzip response has an ETag")
+            .to_string();
+
+        let (split_head, split_body) =
+            get("/assets/app-1234.js", "Accept-Encoding: br\r\nAccept-Encoding: gzip\r\n".into()).await;
+        assert!(split_head.contains("Content-Encoding: gzip"), "{split_head}");
+        assert_eq!(split_body, b"compressed fixture bytes");
+        let (star_head, star_body) = get("/assets/app-1234.js", "Accept-Encoding: identity;q=0, *\r\n".into()).await;
+        assert!(star_head.contains("Content-Encoding: gzip"), "{star_head}");
+        assert_eq!(star_body, b"compressed fixture bytes");
+
+        let (identity_head, identity_body) = get("/assets/app-1234.js", String::new()).await;
+        assert!(identity_head.starts_with("HTTP/1.1 200"), "{identity_head}");
+        assert!(identity_head.contains("Vary: Accept-Encoding"));
+        assert!(!identity_head.contains("Content-Encoding:"));
+        assert_eq!(identity_body, b"console.log(1)");
+        let identity_etag = identity_head
+            .split("\r\n")
+            .find_map(|line| line.strip_prefix("ETag: "))
+            .expect("identity response has an ETag");
+        assert_ne!(identity_etag, gzip_etag);
+
+        let (off_head, off_body) = get("/assets/app-1234.js", "Accept-Encoding: gzip;q=0\r\n".into()).await;
+        assert!(!off_head.contains("Content-Encoding:"));
+        assert_eq!(off_body, b"console.log(1)");
+
+        let (shell_head, shell_body) = get("/", "Accept-Encoding: gzip\r\n".into()).await;
+        assert!(shell_head.starts_with("HTTP/1.1 200"), "{shell_head}");
+        assert!(shell_head.contains("Vary: Accept-Encoding"));
+        assert!(!shell_head.contains("Content-Encoding:"));
+        assert_eq!(shell_body, b"<!doctype html><title>CmdPalm</title>");
+
+        let (direct_head, _) = get("/assets/app-1234.js.gz", "Accept-Encoding: gzip\r\n".into()).await;
+        assert!(direct_head.starts_with("HTTP/1.1 404"), "{direct_head}");
+
+        for condition in [
+            format!("If-None-Match: {gzip_etag}\r\n"),
+            format!("If-None-Match: {identity_etag}, W/{gzip_etag}\r\n"),
+            format!("If-None-Match: {identity_etag}\r\nIf-None-Match: W/{gzip_etag}\r\n"),
+            "If-None-Match: *\r\n".into(),
+        ] {
+            let (not_modified, empty) =
+                get("/assets/app-1234.js", format!("Accept-Encoding: gzip\r\n{condition}")).await;
+            assert!(not_modified.starts_with("HTTP/1.1 304"), "{not_modified}");
+            assert!(not_modified.contains("Vary: Accept-Encoding"));
+            assert!(not_modified.contains(&format!("ETag: {gzip_etag}")));
+            assert!(!not_modified.contains("Content-Length:"));
+            assert!(empty.is_empty());
+        }
+
+        let (other_encoding, body) = get("/assets/app-1234.js", format!("If-None-Match: W/{gzip_etag}\r\n")).await;
+        assert!(other_encoding.starts_with("HTTP/1.1 200"), "{other_encoding}");
+        assert_eq!(body, b"console.log(1)");
     });
 }
 
@@ -1770,6 +2117,8 @@ fn deck_saves_acknowledge_persistence_and_reject_stale_revisions() {
         assert_eq!(rejected["revision"], 1);
         assert!(rejected["message"].as_str().unwrap().contains("another device"));
         assert_eq!(serde_json::from_str::<Value>(&f.host.deck_json()).unwrap()["pages"][0]["name"], "Phone edit");
+        let events = f.delegate.events.lock().unwrap();
+        assert_eq!(events.iter().filter(|e| matches!(e, HostEvent::DeckChanged)).count(), 1);
     });
 }
 
@@ -1789,6 +2138,7 @@ fn failed_deck_writes_are_acknowledged_without_changing_the_deck() {
         assert_eq!(rejected["ok"], false);
         assert_eq!(rejected["revision"], 0);
         assert_eq!(serde_json::from_str::<Value>(&f.host.deck_json()).unwrap(), initial["deck"]);
+        assert!(!f.delegate.events.lock().unwrap().contains(&HostEvent::DeckChanged));
     });
 }
 
@@ -1881,6 +2231,7 @@ fn deck_summary_counts_pages_and_buttons_without_the_json() {
     ]});
     f.host.set_deck_json(deck.to_string()).unwrap();
     assert_eq!(f.host.deck_summary(), DeckSummary { pages: 2, buttons: 3 });
+    assert!(f.delegate.events.lock().unwrap().contains(&HostEvent::DeckChanged));
 }
 
 #[test]

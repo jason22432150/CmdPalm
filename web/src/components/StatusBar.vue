@@ -19,7 +19,7 @@ const emit = defineEmits<{ settings: [] }>()
           :aria-label="online ? t('Connected') : t('Reconnecting')"
         />
         <span class="truncate text-[15px] font-semibold">{{ state.hostName || 'Mac' }}</span>
-        <span v-if="online && state.latency" class="shrink-0 text-[12px] text-faint tabular-nums">{{ state.latency }} ms</span>
+        <span v-if="online && state.latency !== null" class="shrink-0 text-[12px] text-muted tabular-nums">{{ state.latency || '<1' }} ms</span>
         <span v-else-if="!online" class="shrink-0 text-[12px] text-warn">{{ t("Reconnecting…") }}</span>
       </div>
 

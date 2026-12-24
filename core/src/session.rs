@@ -14,7 +14,7 @@ use tokio::time::timeout;
 use tokio_tungstenite::WebSocketStream;
 use tokio_tungstenite::tungstenite::Message;
 
-use crate::actions::{self, Job};
+use crate::actions::{self, Job, JobKind};
 use crate::api::{ApprovalRequest, ConnectedDevice, HostEvent};
 use crate::auth::{self, Verdict};
 use crate::deck::validate_action;
@@ -23,8 +23,8 @@ use crate::input::{Command, GestureKind, Input, SessionId, TypeMode};
 use crate::keycodes::{MAX_KEYCODE, mods};
 use crate::prefs::SavedSettings;
 use crate::protocol::{
-    Action, AuthRequest, ClientMessage, DenyReason, DeviceInfo, HostInfo, NoticeLevel, PROTOCOL_VERSION, ServerMessage,
-    SettingsSource, TextMode, VoiceState, binary,
+    Action, AuthRequest, ClientMessage, DenyReason, DeviceInfo, DisplayOp, HostInfo, NoticeLevel, PROTOCOL_VERSION,
+    ServerMessage, SettingsSource, TextMode, VoiceState, binary,
 };
 use crate::server::{deck_ticket, save_deck_version};
 
@@ -221,6 +221,7 @@ pub(crate) async fn run<S>(
             id,
             LiveSession {
                 display_epoch: 0,
+                follows_active_app: false,
                 info: ConnectedDevice {
                     session: id,
                     device_id: device.id.clone(),
@@ -243,6 +244,7 @@ pub(crate) async fn run<S>(
             v: PROTOCOL_VERSION,
             host: HostInfo {
                 name: config.computer_name.clone(),
+                home_screen_name: config.home_screen_name(),
                 version: config.app_version.clone(),
                 os: "macOS".into(),
             },
@@ -611,7 +613,11 @@ impl Connection {
         if let Err(err) = validate_action(&action, 0) {
             return Some(ServerMessage::ActionResult { id, ok: false, message: Some(err.to_string()) });
         }
-        match self.jobs.try_send(Job { action, id }) {
+        self.queue_job(JobKind::Action(action), id)
+    }
+
+    fn queue_job(&self, kind: JobKind, id: Option<u32>) -> Option<ServerMessage> {
+        match self.jobs.try_send(Job { kind, id }) {
             Ok(()) => None,
             Err(_) => Some(ServerMessage::ActionResult {
                 id,
@@ -701,7 +707,20 @@ impl Connection {
                 None
             }
             ClientMessage::DisplayFocus { id } => {
-                self.shared.displays.focus(&self.shared, self.id, id);
+                self.shared.displays.input(&self.shared, self.id, id, DisplayOp::Focus, 0.5, 0.5);
+                None
+            }
+            ClientMessage::DisplayTap { id, x, y } => {
+                self.shared.displays.input(&self.shared, self.id, id, DisplayOp::Tap, x, y);
+                None
+            }
+            ClientMessage::DisplayTouch { id, op, x, y } => {
+                self.shared.displays.input(&self.shared, self.id, id, op, x, y);
+                None
+            }
+            ClientMessage::DisplayTransform { id, x, y, phase, scale, rotation } => {
+                let op = DisplayOp::Transform { phase, scale, rotation };
+                self.shared.displays.input(&self.shared, self.id, id, op, x, y);
                 None
             }
             ClientMessage::Hello { .. } => None,
@@ -760,6 +779,47 @@ impl Connection {
             }
             ClientMessage::Action { action, id } => self.queue(action, id),
             ClientMessage::AppAction { id, op } => self.queue(Action::App { id, op }, None),
+            ClientMessage::WindowDisplays { id, app_id } => {
+                let session = self.id;
+                let queued = self.try_blocking(move |shared| {
+                    let app_id = app_id.filter(|app_id| {
+                        !app_id.is_empty()
+                            && app_id.len() <= 512
+                            && !shared.should_stop(session)
+                            && (shared.permission)()
+                    });
+                    let list = shared.delegate.window_displays(app_id);
+                    Some(ServerMessage::WindowDisplays {
+                        id,
+                        displays: list.displays,
+                        current_display_id: list.current_display_id,
+                        message: None,
+                    })
+                });
+                if queued {
+                    None
+                } else {
+                    Some(ServerMessage::WindowDisplays {
+                        id,
+                        displays: Vec::new(),
+                        current_display_id: None,
+                        message: Some("The Mac is busy. Open this menu again to retry.".into()),
+                    })
+                }
+            }
+            ClientMessage::MoveWindow { id, app_id, display_id } => {
+                if app_id.is_empty() || app_id.len() > 512 || display_id.is_empty() || display_id.len() > 128 {
+                    return Some(ServerMessage::ActionResult {
+                        id: Some(id),
+                        ok: false,
+                        message: Some("Choose an app and a display.".into()),
+                    });
+                }
+                self.queue_job(
+                    JobKind::MoveWindow { app_id, display_id, expires: Instant::now() + Duration::from_secs(8) },
+                    Some(id),
+                )
+            }
             ClientMessage::Release => {
                 self.input(Input::ReleaseAll);
                 None
@@ -781,6 +841,10 @@ impl Connection {
                     }
                     None
                 });
+                None
+            }
+            ClientMessage::FollowActiveApp { enabled } => {
+                self.shared.follow_active_app(self.id, enabled);
                 None
             }
             ClientMessage::DeckSave { deck, id, revision } => {
@@ -1014,6 +1078,8 @@ fn paused_reply(message: &ClientMessage) -> Option<Option<ServerMessage>> {
         | ClientMessage::Ping { .. }
         | ClientMessage::Release
         | ClientMessage::Apps
+        | ClientMessage::FollowActiveApp { .. }
+        | ClientMessage::WindowDisplays { .. }
         | ClientMessage::DeckSave { .. }
         | ClientMessage::SettingsSave { .. }
         | ClientMessage::SettingsList
@@ -1030,6 +1096,9 @@ fn paused_reply(message: &ClientMessage) -> Option<Option<ServerMessage>> {
         ClientMessage::Action { id, .. } => {
             Some(Some(ServerMessage::ActionResult { id: *id, ok: false, message: Some(PAUSED.into()) }))
         }
+        ClientMessage::MoveWindow { id, .. } => {
+            Some(Some(ServerMessage::ActionResult { id: Some(*id), ok: false, message: Some(PAUSED.into()) }))
+        }
         ClientMessage::AppAction { .. }
         | ClientMessage::Text { .. }
         | ClientMessage::ClipboardSet { .. }
@@ -1037,6 +1106,9 @@ fn paused_reply(message: &ClientMessage) -> Option<Option<ServerMessage>> {
         ClientMessage::VoiceStart { id, .. } => Some(Some(voice(*id, VoiceState::Unavailable, Some(PAUSED)))),
         ClientMessage::Key { .. }
         | ClientMessage::Tap { .. }
+        | ClientMessage::DisplayTap { .. }
+        | ClientMessage::DisplayTouch { .. }
+        | ClientMessage::DisplayTransform { .. }
         | ClientMessage::Button { .. }
         | ClientMessage::Media { .. }
         | ClientMessage::Edit { .. }

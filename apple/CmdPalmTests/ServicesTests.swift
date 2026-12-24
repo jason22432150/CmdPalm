@@ -1,6 +1,40 @@
 import AppKit
+import SwiftUI
 import Testing
 @testable import CmdPalm
+
+@Suite @MainActor struct PointerLocatorTests {
+    @Test func locatesThePointerAcrossScreensWithoutTakingFocusOrClicks() {
+        let locator = PointerLocator()
+        let panel = locator.panel
+        #expect(panel.ignoresMouseEvents)
+        #expect(panel.styleMask.contains(.nonactivatingPanel))
+        #expect(panel.collectionBehavior.contains([.canJoinAllSpaces, .fullScreenAuxiliary]))
+        #expect(!panel.isOpaque && panel.backgroundColor == .clear)
+        for point in [NSPoint(x: -785, y: 120), NSPoint(x: 150, y: -295), NSPoint(x: 0, y: 0)] {
+            locator.center(on: point)
+            #expect(NSPoint(x: panel.frame.midX, y: panel.frame.midY) == point)
+        }
+    }
+}
+
+@Suite struct WindowManagementTests {
+    @Test func positionsWindowsInTheUsableAreaOfAnExtendedDisplay() {
+        let area = CGRect(x: -1280, y: 24, width: 1280, height: 980)
+        #expect(WindowManagement.centeredPosition(for: CGSize(width: 800, height: 600), in: area) == CGPoint(x: -1040, y: 214))
+        #expect(WindowManagement.centeredPosition(for: CGSize(width: 1600, height: 1200), in: area) == area.origin)
+    }
+
+    @Test func findsTheDisplayContainingMostOfTheWindow() {
+        let displays = [
+            CGRect(x: 0, y: 0, width: 1920, height: 1080),
+            CGRect(x: -1280, y: 0, width: 1280, height: 720)
+        ]
+        #expect(WindowManagement.currentDisplayIndex(for: CGRect(x: -350, y: 100, width: 500, height: 400), in: displays) == 1)
+        #expect(WindowManagement.currentDisplayIndex(for: CGRect(x: -350, y: 620, width: 500, height: 400), in: displays) == 0)
+        #expect(WindowManagement.currentDisplayIndex(for: CGRect(x: 1920, y: 0, width: 500, height: 400), in: displays) == nil)
+    }
+}
 
 @Suite struct BundleLicenseTests {
     @Test func shipsAppAndDependencyLicenses() throws {
@@ -249,6 +283,41 @@ import Testing
         let defaults = try #require(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         #expect(Preferences(defaults: defaults).linkAddress == .hostName)
+    }
+}
+
+@Suite @MainActor struct MenuLayoutTests {
+    @Test func tallMenuBarWindowDoesNotStretchShortContent() {
+        let proposal = CGSize(width: 320, height: 1400)
+        func panel(_ height: CGFloat) -> some View {
+            VStack(spacing: 0) {
+                Color.clear.frame(height: 64)
+                MenuSections(limit: 1148) {
+                    Color.clear.frame(height: height)
+                }
+                Color.clear.frame(height: 64)
+            }
+            .frame(width: 320)
+        }
+        // Reuse the window as pairing gives way to a connected device and back.
+        let host = NSHostingController(rootView: panel(410))
+        for height: CGFloat in [410, 96, 506, 96, 1148, 1600, 410] {
+            host.rootView = panel(height)
+            #expect(host.sizeThatFits(in: proposal).height == 128 + min(height, 1148))
+        }
+    }
+
+    @Test func menuFitsAShortListAndCapsAnOverflowingList() {
+        func height(rows: Int) -> CGFloat {
+            let view = MenuSections(limit: 430) {
+                VStack(spacing: 0) {
+                    ForEach(0 ..< rows, id: \.self) { _ in Color.clear.frame(height: 48) }
+                }
+            }
+            return NSHostingView(rootView: view.frame(width: 320)).fittingSize.height
+        }
+        #expect(height(rows: 2) == 96)
+        #expect(height(rows: 16) == 430)
     }
 }
 

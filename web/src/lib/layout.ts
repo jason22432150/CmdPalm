@@ -1,7 +1,10 @@
 // Screen-shape decisions shared by the shell and the views.
 
-import { computed, reactive } from 'vue'
+import { computed, reactive, shallowRef } from 'vue'
 import { settings } from './settings'
+
+/** The floating picture can use this space without covering the keys or click buttons. */
+export const activeTrackpad = shallowRef<HTMLElement>()
 
 // A phone on its side: too short for a header, a bottom tab bar and a useful
 // trackpad, so the chrome moves into a side rail.

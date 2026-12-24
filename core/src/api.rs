@@ -1,6 +1,8 @@
 //! Types shared with Swift through UniFFI.
 
-use crate::protocol::{AppEntry, AppOp, VoiceState};
+use unicode_segmentation::UnicodeSegmentation;
+
+use crate::protocol::{AppEntry, AppOp, DisplayInfo, VoiceState};
 
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct HostConfig {
@@ -28,6 +30,27 @@ pub struct HostConfig {
     pub voice_available: bool,
     /// Screen mirroring is an explicit opt-in on the Mac.
     pub display_enabled: bool,
+}
+
+impl HostConfig {
+    pub(crate) fn home_screen_name(&self) -> Option<String> {
+        const HEAD_LIMIT: usize = 3;
+        const TAIL_LIMIT: usize = 8;
+
+        let name: String = self.computer_name.chars().filter(|c| !c.is_control()).collect();
+        let name = name.trim();
+        if name.is_empty() {
+            return None;
+        }
+        if name.graphemes(true).count() <= HEAD_LIMIT + 1 + TAIL_LIMIT {
+            return Some(name.into());
+        }
+
+        // Keep part of the preceding word when names share an ending such as "Pro".
+        let head: String = name.graphemes(true).take(HEAD_LIMIT).collect();
+        let start = name.grapheme_indices(true).rev().nth(TAIL_LIMIT - 1).map_or(0, |(index, _)| index);
+        Some(format!("{}…{}", head.trim_end(), name[start..].trim_start()))
+    }
 }
 
 /// Which address the pairing link and QR code use.
@@ -74,6 +97,12 @@ pub struct ConnectedDevice {
     pub display_allowed: bool,
 }
 
+#[derive(Debug, Default, uniffi::Record)]
+pub struct WindowDisplayList {
+    pub displays: Vec<DisplayInfo>,
+    pub current_display_id: Option<String>,
+}
+
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct ApprovalRequest {
     pub id: u64,
@@ -110,6 +139,7 @@ pub enum HostEvent {
     },
     SessionsChanged,
     DevicesChanged,
+    DeckChanged,
     PairingChanged,
     ApprovalRequested {
         request: ApprovalRequest,
@@ -141,6 +171,7 @@ pub enum NativeCommand {
     LockScreen,
     SleepDisplay,
     Sleep,
+    FindPointer,
 }
 
 /// Implemented in Swift. Called from background threads; implementations
@@ -153,6 +184,10 @@ pub trait HostDelegate: Send + Sync {
     /// PNG data for an app icon at `size` pixels.
     fn app_icon(&self, id: String, size: u32) -> Option<Vec<u8>>;
     fn app_action(&self, id: String, op: AppOp) -> bool;
+    fn supports_window_moves(&self) -> bool;
+    fn window_displays(&self, app_id: Option<String>) -> WindowDisplayList;
+    /// Returns a message if the window could not be moved.
+    fn move_window(&self, session: u64, app_id: String, display_id: String) -> Option<String>;
     fn open_url(&self, url: String) -> bool;
     fn native(&self, command: NativeCommand) -> bool;
     fn run_shortcut(&self, name: String) -> bool;
@@ -203,9 +238,6 @@ pub enum DisplayCommand {
         bitrate: u32,
     },
     KeyFrame {
-        generation: u64,
-    },
-    Focus {
         generation: u64,
     },
     Stop {

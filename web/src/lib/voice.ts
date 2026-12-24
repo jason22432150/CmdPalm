@@ -9,6 +9,7 @@ const RATE = 16000
 
 export const voice = reactive({
   active: false,
+  starting: false,
   partial: '',
   error: '',
   level: 0,
@@ -21,13 +22,10 @@ const dictations = new Map<number, (text: string) => void>()
 let nextId = 0
 let activeId: number | null = null
 let lastStoppedId: number | null = null
-let starting = false
 /** Bumped by every stop, so a start still awaiting the microphone knows it was cancelled. */
 let generation = 0
 let finishing: Promise<void> | null = null
 let cancelFinishing: (() => void) | undefined
-/** Whether the Mac is dictating for this page. Its last update for a dictation
- * already stopped here can arrive after the next start, and must not end it. */
 
 export function voiceSupported(): boolean {
   return window.isSecureContext && !!navigator.mediaDevices?.getUserMedia && typeof AudioWorkletNode !== 'undefined'
@@ -71,7 +69,7 @@ watch(
 
 if (typeof document !== 'undefined') {
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') void stopVoice()
+    if (document.visibilityState === 'hidden') void stopVoice(true)
   })
 }
 
@@ -82,7 +80,7 @@ export async function startVoice(onFinal: (text: string) => void, locale = navig
     await finishing
     if (waitingGeneration !== generation) return
   }
-  if (voice.active || starting) return
+  if (voice.active || voice.starting) return
   voice.error = ''
   voice.partial = ''
   // Reconnecting keeps the last features; a start now would never reach the Mac.
@@ -102,27 +100,28 @@ export async function startVoice(onFinal: (text: string) => void, locale = navig
     voice.error = 'The microphone needs a secure connection. Open CmdPalm over HTTPS.'
     return
   }
-  starting = true
+  voice.starting = true
   const run = ++generation
-  // Held locally until the start completes; a stop meanwhile cannot see them.
-  let media: MediaStream | null = null
-  let audio: AudioContext | null = null
-  const discard = () => {
-    media?.getTracks().forEach((t) => t.stop())
-    void audio?.close().catch(() => {})
-  }
   try {
-    media = await navigator.mediaDevices.getUserMedia({
+    const media = await navigator.mediaDevices.getUserMedia({
       audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true },
     })
-    if (run !== generation) return discard()
-    audio = new AudioContext()
+    if (run !== generation) {
+      media.getTracks().forEach(track => track.stop())
+      return
+    }
+    // Stop must be able to release the live mic even if resume or the
+    // worklet download is still waiting on the browser.
+    stream = media
+    const audio = new AudioContext()
+    context = audio
     // Created after an await, so outside the tap that started dictation: iOS
     // leaves such a context suspended until asked.
     await audio.resume()
+    if (run !== generation) return
     // A static file rather than a blob: URL so the page's CSP can stay strict.
     await audio.audioWorklet.addModule('/voice-worklet.js')
-    if (run !== generation) return discard()
+    if (run !== generation) return
     const source = audio.createMediaStreamSource(media)
     const worklet = new AudioWorkletNode(audio, 'cmdpalm-downsampler', { processorOptions: { rate: RATE } })
     worklet.port.onmessage = (event: MessageEvent<{ pcm: Int16Array; peak: number }>) => {
@@ -137,8 +136,6 @@ export async function startVoice(onFinal: (text: string) => void, locale = navig
     const mute = audio.createGain()
     mute.gain.value = 0
     worklet.connect(mute).connect(audio.destination)
-    stream = media
-    context = audio
     node = worklet
     const id = ++nextId
     // Recognition normally finishes within a few seconds. Bound callbacks
@@ -148,27 +145,25 @@ export async function startVoice(onFinal: (text: string) => void, locale = navig
     activeId = id
     voice.active = true
     // A phone call, Siri or another app can take the microphone mid-dictation.
-    const live = audio
     const lost = () => {
-      if (context !== live) return
+      if (context !== audio) return
       voice.error = 'The microphone stopped.'
       void stopVoice()
     }
     for (const track of media.getTracks()) track.addEventListener('ended', lost)
-    live.onstatechange = () => {
-      if (live.state !== 'running') lost()
+    audio.onstatechange = () => {
+      if (audio.state !== 'running') lost()
     }
     if (!send({ t: 'voiceStart', locale, id })) {
       voice.error = 'Not connected to the Mac.'
       await stopVoice(true, false)
     }
   } catch (error) {
-    discard()
     if (run !== generation) return
     voice.error = error instanceof DOMException && error.name === 'NotAllowedError' ? 'Microphone access was denied.' : 'Could not start the microphone.'
     await stopVoice(true, false)
   } finally {
-    if (run === generation) starting = false
+    if (run === generation) voice.starting = false
   }
 }
 
@@ -179,13 +174,13 @@ export async function stopVoice(cancel = false, notifyMac = true) {
       dictations.clear()
       voice.partial = ''
       cancelFinishing?.()
-      if (notifyMac) send({ t: 'voiceStop', cancel: true, ...(lastStoppedId !== null ? { id: lastStoppedId } : {}) })
+      if (notifyMac && lastStoppedId !== null) send({ t: 'voiceStop', cancel: true, id: lastStoppedId })
       lastStoppedId = null
     }
     return finishing
   }
   const run = ++generation
-  starting = false
+  voice.starting = false
   const id = activeId
   activeId = null
   if (id !== null) lastStoppedId = id
@@ -193,8 +188,8 @@ export async function stopVoice(cancel = false, notifyMac = true) {
   if (cancel) {
     dictations.clear()
     lastStoppedId = null
-    voice.partial = ''
   }
+  voice.partial = ''
   voice.active = false
   voice.level = 0
   // Detach globals before waiting: a cancelled start cannot take ownership of

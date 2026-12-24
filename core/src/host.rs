@@ -47,6 +47,7 @@ pub(crate) const STOPPED_SHARING: &str = "The Mac stopped sharing.";
 pub(crate) struct LiveSession {
     pub info: ConnectedDevice,
     pub display_epoch: u64,
+    pub follows_active_app: bool,
     /// Authorizes HTTP requests (app icons) made on behalf of this session.
     pub key: String,
     pub tx: mpsc::UnboundedSender<Outgoing>,
@@ -66,6 +67,7 @@ pub(crate) struct State {
     pub volume: Option<VolumeState>,
     pub paused: bool,
     pub caps_lock: bool,
+    pub active_app: Option<String>,
     pub sessions: HashMap<SessionId, LiveSession>,
     pub approvals: HashMap<u64, PendingApproval>,
 }
@@ -83,7 +85,7 @@ pub(crate) struct Voices {
 
 pub(crate) struct Shared {
     pub displays: crate::display::DisplayHub,
-    pub config: RwLock<HostConfig>,
+    pub config: RwLock<Arc<HostConfig>>,
     pub delegate: Arc<dyn HostDelegate>,
     pub engine: Mutex<Sender<Command>>,
     pub interrupts: Arc<Interrupts>,
@@ -132,7 +134,7 @@ impl Shared {
         engine.interrupts().set_shell_enabled(config.allow_shell);
         Self {
             displays: crate::display::DisplayHub::default(),
-            config: RwLock::new(config),
+            config: RwLock::new(Arc::new(config)),
             delegate,
             engine: Mutex::new(engine.sender()),
             interrupts: engine.interrupts(),
@@ -154,6 +156,7 @@ impl Shared {
                 volume: None,
                 paused: false,
                 caps_lock: engine.caps_lock().unwrap_or(false),
+                active_app: None,
                 sessions: HashMap::new(),
                 approvals: HashMap::new(),
             }),
@@ -170,7 +173,7 @@ impl Shared {
         self.state.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
     }
 
-    pub fn config(&self) -> HostConfig {
+    pub fn config(&self) -> Arc<HostConfig> {
         self.config.read().unwrap_or_else(|p| p.into_inner()).clone()
     }
 
@@ -307,6 +310,17 @@ impl Shared {
         self.interrupts.should_stop(session) || !self.state().sessions.contains_key(&session)
     }
 
+    pub fn follow_active_app(&self, session: SessionId, enabled: bool) {
+        let mut state = self.state();
+        let app_id = state.active_app.clone();
+        if let Some(live) = state.sessions.get_mut(&session) {
+            live.follows_active_app = enabled;
+            if enabled {
+                let _ = live.tx.send(Outgoing::Message(ServerMessage::ActiveApp { app_id }));
+            }
+        }
+    }
+
     pub fn features(&self, secure: bool) -> Features {
         let config = self.config();
         Features {
@@ -317,6 +331,12 @@ impl Shared {
             display: config.display_enabled,
             display_requests: true,
             display_original: true,
+            display_tap: true,
+            display_touch: true,
+            display_transform: true,
+            window_moves: self.delegate.supports_window_moves(),
+            active_app: true,
+            find_pointer: true,
         }
     }
 
@@ -631,6 +651,7 @@ impl CoreHost {
     }
 
     pub fn update_config(&self, config: HostConfig) {
+        let config = Arc::new(config);
         let previous = self.shared.config();
         *self.shared.config.write().unwrap_or_else(|p| p.into_inner()) = config.clone();
         self.shared.housekeeping_wake.notify_one();
@@ -845,6 +866,18 @@ impl CoreHost {
         self.shared.broadcast(ServerMessage::AppsChanged);
     }
 
+    pub fn set_active_app(&self, id: Option<String>) {
+        let id = id.filter(|id| crate::deck::valid_app_id(id));
+        let mut state = self.shared.state();
+        if state.active_app == id {
+            return;
+        }
+        state.active_app.clone_from(&id);
+        for live in state.sessions.values().filter(|live| live.follows_active_app) {
+            let _ = live.tx.send(Outgoing::Message(ServerMessage::ActiveApp { app_id: id.clone() }));
+        }
+    }
+
     pub fn set_input_timing(&self, repeat_delay_ms: u32, repeat_interval_ms: u32, double_click_ms: u32) {
         let defaults = Tuning::default();
         let ms = |v: u32, lo: u64, hi: u64| Duration::from_millis((v as u64).clamp(lo, hi));
@@ -858,6 +891,9 @@ impl CoreHost {
 
     /// Accessibility permission was granted or revoked.
     pub fn permission_changed(&self) {
+        if !(self.shared.permission)() {
+            self.shared.displays.interrupt_input(&self.shared);
+        }
         self.send_features();
     }
 
@@ -968,6 +1004,15 @@ impl CoreHost {
 
     pub fn display_failed(&self, session: u64, generation: u64, message: String) {
         self.shared.displays.failed(&self.shared, session, generation, &message);
+    }
+
+    /// Only the native capture knows the current Core Graphics display ID.
+    pub fn set_display_target(&self, session: u64, generation: u64, display_id: Option<u32>) {
+        self.shared.displays.set_target(&self.shared, session, generation, display_id);
+    }
+
+    pub fn can_move_window(&self, session: u64) -> bool {
+        !self.shared.should_stop(session) && (self.shared.permission)()
     }
 
     /// Lock, sleep, or native permission revocation ends viewing without

@@ -4,7 +4,7 @@ import LanguagePicker from '@/components/LanguagePicker.vue'
 import { LaptopMinimal, LoaderCircle, ShieldCheck } from '@lucide/vue'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { connect, disconnect, state } from '@/lib/connection'
-import { deviceModel, token } from '@/lib/device'
+import { deviceModel, setHostTitle, token } from '@/lib/device'
 import { takePairingCode } from '@/lib/pairing'
 import { settings } from '@/lib/settings'
 import Toggle from '@/components/Toggle.vue'
@@ -21,8 +21,12 @@ onMounted(async () => {
     connect({ method: 'pair', code })
   }
   try {
-    const info = (await (await fetch('/api/info', { cache: 'no-store' })).json()) as { name?: string }
+    const info = (await (await fetch('/api/info', { cache: 'no-store' })).json()) as {
+      name?: string
+      homeScreenName?: string | null
+    }
     macName.value = info.name ?? ''
+    if (macName.value && state.status !== 'connected') setHostTitle(macName.value, info.homeScreenName)
   } catch {
     // Offline: the form still works once the Mac is reachable.
   }

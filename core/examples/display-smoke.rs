@@ -13,7 +13,9 @@ use std::sync::{Arc, Mutex, Weak};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
-use cmdpalm_core::api::{DisplayCommand, HostConfig, HostDelegate, HostEvent, LinkHost, NativeCommand};
+use cmdpalm_core::api::{
+    DisplayCommand, HostConfig, HostDelegate, HostEvent, LinkHost, NativeCommand, WindowDisplayList,
+};
 use cmdpalm_core::host::CoreHost;
 use cmdpalm_core::protocol::{AppEntry, AppOp, DisplayInfo};
 
@@ -158,6 +160,18 @@ impl HostDelegate for Delegate {
         false
     }
 
+    fn supports_window_moves(&self) -> bool {
+        false
+    }
+
+    fn window_displays(&self, _: Option<String>) -> WindowDisplayList {
+        WindowDisplayList::default()
+    }
+
+    fn move_window(&self, _: u64, _: String, _: String) -> Option<String> {
+        Some("Moving windows is unavailable on this Mac.".into())
+    }
+
     fn open_url(&self, _url: String) -> bool {
         false
     }
@@ -225,14 +239,17 @@ impl HostDelegate for Delegate {
                             );
                         }
                     } else {
+                        if let Some(host) = self.host() {
+                            host.set_display_target(session, generation, Some(1));
+                        }
                         self.start_feeder(session, generation, original);
                     }
                 }
             }
             DisplayCommand::Stop { generation } => self.stop_feeder_for(session, generation),
             // Every fixture frame is an IDR, so periodic IDRs satisfy a key
-            // frame request. Display settings and focus have no synthetic effect.
-            DisplayCommand::Configure { .. } | DisplayCommand::KeyFrame { .. } | DisplayCommand::Focus { .. } => {}
+            // frame request. Display settings have no synthetic effect.
+            DisplayCommand::Configure { .. } | DisplayCommand::KeyFrame { .. } => {}
         }
     }
 }

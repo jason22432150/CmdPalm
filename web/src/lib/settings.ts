@@ -1,8 +1,24 @@
 import { reactive, watch } from 'vue'
+import { actionProblem } from './actions'
 import type { Action, TextMode } from './protocol'
 
 export type GestureSlot = 'left' | 'right' | 'up' | 'down' | 'tap' | 'pinchIn' | 'pinchOut'
 export type GestureMap = Record<GestureSlot, Action | null>
+
+export interface QuickAction {
+  label: string
+  action: Action
+}
+
+export const QUICK_LIMITS = { count: 5, label: 24 }
+export const QUICK_KINDS: Action['kind'][] = ['system', 'keys', 'media', 'app', 'shortcut', 'mouse']
+
+function isQuickAction(value: unknown): value is QuickAction {
+  if (!value || typeof value !== 'object') return false
+  const { label, action } = value as QuickAction
+  return typeof label === 'string' && label.length <= QUICK_LIMITS.label
+    && !!action && QUICK_KINDS.includes(action.kind) && !actionProblem(action)
+}
 
 export interface Settings {
   version: 1
@@ -14,6 +30,8 @@ export interface Settings {
   tapAndDrag: boolean
   dragLock: boolean
   clickButtons: boolean
+  showQuickActions: boolean
+  quickActions: QuickAction[]
   scrollSpeed: number
   naturalScroll: boolean
   momentum: boolean
@@ -44,11 +62,15 @@ export interface Settings {
   displayQuality: 'auto' | 'battery' | 'sharp' | 'original'
   displaySplit: number
   displayId: string
+  displayTapToClick: boolean
+  fullscreenTouch: boolean
   keyRepeat: boolean
   textMode: TextMode
   liveTyping: boolean
+  simpleTyping: boolean
   /** Deck button size on this device, relative to a phone held upright. */
   deckButtonSize: number
+  deckFollowApp: boolean
   haptics: boolean
   /** Feedback on trackpad clicks, gestures, and the start of scrolling. */
   trackpadHaptics: boolean
@@ -63,6 +85,7 @@ export interface Settings {
   deviceName: string
   tab: Tab
   deckPage: string
+  deckPinned: boolean
 }
 
 export type Tab = 'trackpad' | 'keyboard' | 'display' | 'deck' | 'apps' | 'media'
@@ -80,6 +103,13 @@ export function defaultSettings(): Settings {
     tapAndDrag: true,
     dragLock: false,
     clickButtons: true,
+    showQuickActions: false,
+    quickActions: [
+      { label: '', action: sys('copy') },
+      { label: '', action: sys('paste') },
+      { label: '', action: sys('undo') },
+      { label: '', action: sys('spotlight') },
+    ],
     scrollSpeed: 1,
     naturalScroll: true,
     momentum: true,
@@ -124,10 +154,14 @@ export function defaultSettings(): Settings {
     displayQuality: 'auto',
     displaySplit: 0.48,
     displayId: '',
+    displayTapToClick: false,
+    fullscreenTouch: true,
     keyRepeat: true,
     textMode: 'unicode',
     liveTyping: true,
+    simpleTyping: false,
     deckButtonSize: 1,
+    deckFollowApp: false,
     haptics: true,
     trackpadHaptics: true,
     keyHaptics: true,
@@ -139,6 +173,7 @@ export function defaultSettings(): Settings {
     deviceName: '',
     tab: 'trackpad',
     deckPage: '',
+    deckPinned: false,
   }
 }
 
@@ -179,6 +214,13 @@ export function migrate(raw: unknown): Settings {
     const fallback = defaults[key]
     if (value === undefined || typeof value !== typeof fallback) continue
     if (CHOICES[key] && !CHOICES[key].includes(value as string)) continue
+    if (key === 'quickActions') {
+      if (Array.isArray(value)) {
+        const buttons = value.slice(0, QUICK_LIMITS.count).filter(isQuickAction)
+        if (buttons.length) out.quickActions = buttons.map(({ label, action }) => ({ label, action }))
+      }
+      continue
+    }
     if (fallback !== null && typeof fallback === 'object') {
       // Gesture maps: keep known slots only.
       if (value === null) continue

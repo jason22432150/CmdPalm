@@ -192,6 +192,37 @@ fullscreen entry/exit, stopping, switching modes, and background cleanup.
 Check fullscreen keyboard entry and exit, then rotate between portrait and
 landscape while viewing. Hidden navigation must remain inaccessible, and
 normal controls must work again after Exit or Stop.
+Start from default settings, not a preconfigured preview. Check that a tap
+on the live picture clicks only in fullscreen, including from the pinned
+card. Switch to View only while holding a hardware key. Check that the key
+releases, further keys stay local and Pointer here is disabled. Reenter
+fullscreen and verify it stays in View only without changing the preview
+setting. With Accessibility off, check the guidance.
+With the phone upright, turn the fullscreen picture both ways. Check that the
+whole image fits, taps still hit the right pixels, black bars ignore taps,
+and pinch and pan follow your fingers. Fit keeps the angle; tapping the angle
+or exiting fullscreen restores the upright picture without a new connection.
+With Touch on, try a double-tap, swipe, hold and lift, then hold and drag.
+Lift outside the picture, begin a pinch during a swipe, change rotation in
+a drag and interrupt the connection. Check for one release and no surprise
+click. On the synthetic host, `RUST_LOG=warn,cmdpalm::synth=info` shows the
+resulting display events without posting them to the desktop. With a real
+Mac, check a Finder item and a scrollable pane on an offset display.
+
+Pin a live stream and switch to Trackpad. Tap the grip to change corners,
+drag the grip and picture, and check that neither drag opens Display. The
+fullscreen button should fill the viewport; Exit should restore Trackpad
+and the previous card position. Tap the picture to open Display without
+restarting the stream. Switch tabs again and close the card to end viewing.
+With the card pinned, open the typing panel on Trackpad and in Keyboard →
+Type. Turn Live off. Check that you can reach the field, Send and each card
+button with the phone keyboard open, including in a short viewport. Drag to
+both ends of the pad and rotate the phone without restarting the stream.
+Enable Quick Actions in Trackpad settings, add and reorder a shortcut and
+reload. Check that the row stays above the pad and clear of the pinned card,
+and disappears while typing. The synthetic host does not show a real pointer
+ring; on a Mac, check that Find My Pointer follows the cursor across displays
+and fades without taking focus or blocking clicks.
 
 For capture lifecycle changes, overlap display-list refreshes with monitor
 change notifications while a view is active. Also stop a capture while it is

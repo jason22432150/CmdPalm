@@ -264,6 +264,30 @@ describe('copying from another device', () => {
     expect(saves(socket)).toHaveLength(0)
   })
 
+  it('copies the ordered Quick Actions separately from the rest of the trackpad settings', async () => {
+    const socket = connect()
+    const quickActions = [
+      { label: 'Finder', action: { kind: 'app', id: 'com.apple.finder', op: 'open' } },
+      { label: '', action: { kind: 'system', name: 'findPointer' } },
+    ]
+    const result = await preview(socket, { showQuickActions: true, quickActions, pointerSpeed: 4 })
+    expect(prefs.settings.showQuickActions).toBe(false)
+    expect(sync.copyFrom(result, { categories: ['quickActions'], keyboards: [] })).toBe(true)
+    expect(prefs.settings.quickActions).toEqual(quickActions)
+    expect(prefs.settings.pointerSpeed).toBe(prefs.defaultSettings().pointerSpeed)
+    expect(saves(socket)[0]).toMatchObject({ settings: { settings: { quickActions, showQuickActions: true } } })
+  })
+
+  it('copies the fullscreen touch preference without changing how the smaller preview behaves', async () => {
+    const socket = connect()
+    prefs.settings.displayTapToClick = true
+    const result = await preview(socket, { fullscreenTouch: false })
+    expect(sync.copyFrom(result, { categories: ['display'], keyboards: [] })).toBe(true)
+    expect(prefs.settings.fullscreenTouch).toBe(false)
+    expect(prefs.settings.displayTapToClick).toBe(true)
+    expect(saves(socket).at(-1)).toMatchObject({ settings: { settings: { fullscreenTouch: false } } })
+  })
+
   it('copies only checked settings, keeps newer missing preferences and saves as this device’s own', async () => {
     const socket = connect()
     prefs.settings.keepAwake = false
@@ -413,4 +437,96 @@ it.each(['settings', 'busy'] as const)('retries a settings backup after a %s fai
   await settle()
   expect(saves(socket)).toHaveLength(2)
   expect(saves(socket)[1]).toEqual(first)
+})
+
+async function loadLegacySettings(changes: Partial<typeof prefs.settings> = {}) {
+  // Hash recorded by 538732d with the dark theme and otherwise default settings.
+  localStorage.setItem('cmdpalm.settings', JSON.stringify({ theme: 'dark', ...changes }))
+  localStorage.setItem('cmdpalm.settingsSync', JSON.stringify({ updatedAt: NOW - 5000, hash: 1483635571 }))
+  await load()
+}
+
+it('accepts newer Mac settings after upgrading an unchanged 1.1.0 client', async () => {
+  await loadLegacySettings()
+  expect(prefs.settings.theme).toBe('dark')
+  const socket = connect({
+    settings: { settings: { version: 1, settings: { theme: 'light' }, keyboards: [] }, updatedAt: NOW - 2000 },
+  })
+  await settle()
+  expect(saves(socket)).toHaveLength(0)
+  expect(prefs.settings.theme).toBe('light')
+})
+
+it.each(['displayTapToClick', 'simpleTyping', 'deckFollowApp'] as const)('keeps an unsynced change to %s during upgrade', async (key) => {
+  await loadLegacySettings({ [key]: true })
+  const socket = connect({
+    settings: { settings: { version: 1, settings: { theme: 'light' }, keyboards: [] }, updatedAt: NOW - 2000 },
+  })
+  expect(saves(socket)).toMatchObject([{ updatedAt: NOW, settings: { settings: { [key]: true } } }])
+})
+
+it.each([
+  { sidewaysTrackpad: true },
+  { sidewaysTrackpadTurn: 'right' as const },
+  { trackpadHaptics: false },
+  { touchpadDebug: true },
+  { threeFingerDrag: true },
+  { pointerSpeed: 2 },
+])('does not mistake a real local edit (%j) for an upstream upgrade', async (change) => {
+  await loadLegacySettings(change)
+  const socket = connect({
+    settings: { settings: { version: 1, settings: { theme: 'light' }, keyboards: [] }, updatedAt: NOW - 2000 },
+  })
+  expect(saves(socket)).toMatchObject([{ updatedAt: NOW, settings: { settings: { theme: 'dark', ...change } } }])
+})
+
+/** Reproduce the guo-main 849e286 signature and its original preference set. */
+function previousForkHash(source: ReturnType<typeof prefs.defaultSettings>): number {
+  const { settings: previous, keyboards } = sync.buildPayload(source)
+  // These fields were absent in the fork; the remaining order is unchanged.
+  const { showQuickActions: _show, quickActions: _actions, displayTapToClick: _tap, fullscreenTouch: _touch,
+    simpleTyping: _typing, deckFollowApp: _follow, ...legacyPrefs } = previous
+  const serialized = JSON.stringify(legacyPrefs) + JSON.stringify(
+    keyboards.map(({ id: _boardId, keys, ...board }) => ({
+      ...board, id: undefined, keys: keys.map(({ id: _keyId, ...key }) => ({ ...key, id: undefined })),
+    })),
+  )
+  let hash = 0x811c9dc5
+  for (let i = 0; i < serialized.length; i++) hash = Math.imul(hash ^ serialized.charCodeAt(i), 0x01000193)
+  return hash >>> 0
+}
+
+async function loadPreviousFork(changes: Partial<typeof prefs.settings> = {}) {
+  const source = { ...prefs.defaultSettings(), theme: 'dark' as const, sidewaysTrackpad: true, pointerSpeed: 2.2 }
+  localStorage.setItem('cmdpalm.settings', JSON.stringify({ ...source, ...changes }))
+  localStorage.setItem('cmdpalm.settingsSync', JSON.stringify({ updatedAt: NOW - 5000, hash: previousForkHash(source) }))
+  await load()
+}
+
+it('accepts newer Mac settings after upgrading an unchanged guo-main client', async () => {
+  await loadPreviousFork()
+  const socket = connect({
+    settings: {
+      settings: { version: 1, settings: { theme: 'light', sidewaysTrackpad: true, pointerSpeed: 3.2 }, keyboards: [] },
+      updatedAt: NOW - 2000,
+    },
+  })
+  await settle()
+  expect(saves(socket)).toHaveLength(0)
+  expect(prefs.settings.theme).toBe('light')
+  expect(prefs.settings.sidewaysTrackpad).toBe(true)
+  expect(prefs.settings.pointerSpeed).toBe(3.2)
+})
+
+it.each([
+  { pointerSpeed: 3 },
+  { fullscreenTouch: false },
+  { showQuickActions: true },
+  { simpleTyping: true },
+])('does not overwrite changed guo-main settings (%j) during upgrade', async (change) => {
+  await loadPreviousFork(change)
+  const socket = connect({
+    settings: { settings: { version: 1, settings: { theme: 'light' }, keyboards: [] }, updatedAt: NOW - 2000 },
+  })
+  expect(saves(socket)).toMatchObject([{ updatedAt: NOW, settings: { settings: { theme: 'dark', sidewaysTrackpad: true, ...change } } }])
 })

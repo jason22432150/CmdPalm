@@ -20,33 +20,38 @@ import {
 } from '@lucide/vue'
 import { computed, nextTick, ref } from 'vue'
 import { appNames } from '@/lib/apps'
-import { describeLocalized } from '@/lib/actions'
+import { actionProblem, describeLocalized } from '@/lib/actions'
 import { disconnect, labels, notify, state } from '@/lib/connection'
-import { actionProblem, clone } from '@/lib/deck'
 import { deviceModel } from '@/lib/device'
 import { canFullscreen, display, install, installHint, toggleFullscreen } from '@/lib/display'
 import { hapticsSupported, switchOnly } from '@/lib/haptics'
 import type { Action } from '@/lib/protocol'
 import { lazy } from '@/lib/reload'
-import { screen, startViewing } from '@/lib/screen'
-import { applyMacGesturePreset, DECK_SIZE, resetSettings, settings, type GestureMap, type GestureSlot, type Settings } from '@/lib/settings'
+import { applyMacGesturePreset, DECK_SIZE, resetSettings, settings, type GestureMap, type GestureSlot } from '@/lib/settings'
 import { clearTouchpadDebug } from '@/lib/touchpadDebug'
+import { clone } from '@/lib/value'
 import { wakeLockSupported } from '@/lib/wakeLock'
 import { voiceSupported } from '@/lib/voice'
-import ActionEditor from './ActionEditor.vue'
-import DisplayPreferences from './DisplayPreferences.vue'
 import RangeRow from './RangeRow.vue'
 import Segmented from './Segmented.vue'
 import Sheet from './Sheet.vue'
 import Toggle from './Toggle.vue'
 
+// Opening the remote should not load the display receiver or Deck editor.
+const ActionEditor = lazy(() => import('./ActionEditor.vue'))
+const DisplayPreferences = lazy(() => import('./DisplayPreferences.vue'))
+const QuickActionSettings = lazy(() => import('./QuickActionSettings.vue'))
 const CopySettingsSheet = lazy(() => import('./CopySettingsSheet.vue'))
 const BackupSheet = lazy(() => import('./BackupSheet.vue'))
 const emit = defineEmits<{ close: [] }>()
 const secure = computed(() => state.features.secure || location.protocol === 'https:')
+const connectionLabel = computed(() => {
+  if (state.status !== 'connected') return t('Reconnecting…')
+  return state.latency === null ? t('Connected') : `${t('Connected')} · ${state.latency || '<1'} ms`
+})
 const dictationHelp = computed(() => {
   if (state.features.voice && voiceSupported()) {
-    return 'Dictation is ready. Tap the microphone button in the typing panel to dictate onto your Mac.'
+    return 'Dictation is ready. Tap the microphone on the Trackpad or in the typing panel to dictate onto your Mac.'
   }
   if (!secure.value) {
     return state.features.voice
@@ -63,6 +68,7 @@ const confirmReset = ref(false)
 const showCopy = ref(false)
 const showBackup = ref(false)
 const sheet = ref<InstanceType<typeof Sheet>>()
+const featureArea = ref<HTMLElement>()
 const features = [
   { id: 'trackpad', label: 'Trackpad', icon: Touchpad },
   { id: 'gestures', label: 'Gestures', icon: Hand },
@@ -80,7 +86,7 @@ async function selectFeature(id: Feature) {
   confirmForget.value = false
   confirmReset.value = false
   await nextTick()
-  sheet.value?.resetScroll()
+  sheet.value?.resetScroll(featureArea.value)
 }
 function featureKey(event: KeyboardEvent, index: number) {
   if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
@@ -95,12 +101,6 @@ function featureKey(event: KeyboardEvent, index: number) {
   const tabs = (event.currentTarget as HTMLElement).parentElement?.querySelectorAll<HTMLButtonElement>('[role="tab"]')
   tabs?.[next]?.focus()
 }
-function quality(value: Settings['displayQuality']) {
-  const resume = screen.active && (screen.status === 'connecting' || screen.status === 'live') && value !== settings.displayQuality
-  settings.displayQuality = value
-  if (resume) void startViewing()
-}
-
 const SLOTS: { slot: GestureSlot; label: string }[] = [
   { slot: 'up', label: 'Swipe up' },
   { slot: 'down', label: 'Swipe down' },
@@ -147,27 +147,25 @@ const times = (v: number) => `${v.toFixed(1)}×`
   <Sheet ref="sheet" :title="t('Settings')" full @close="emit('close')">
     <LanguagePicker />
     <section class="card">
-      <div class="flex items-center gap-3 py-3">
-        <div class="min-w-0 flex-1">
-          <div class="truncate text-[16px] font-semibold">{{ state.hostName || 'Mac' }}</div>
-          <div class="text-[13px] text-muted">
-            CmdPalm {{ state.hostVersion }} · {{ state.status === 'connected' ? `${t('Connected')} · ${state.latency || '<1'} ms` : t('Reconnecting…') }}
-          </div>
-        </div>
+      <div class="flex items-center gap-2 pt-2.5">
+        <div class="min-w-0 flex-1 truncate text-[16px] font-semibold" :title="state.hostName">{{ state.hostName || 'Mac' }}</div>
         <span
-          class="flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[12px] font-medium"
-          :class="secure ? 'bg-good/15 text-good' : 'bg-warn/15 text-warn'"
+          class="flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[12px] font-medium text-text"
+          :class="secure ? 'bg-good/15' : 'bg-warn/15'"
         >
-          <Lock v-if="secure" :size="12" /><LockOpen v-else :size="12" />
+          <Lock v-if="secure" :size="12" class="text-good" /><LockOpen v-else :size="12" class="text-warn" />
           {{ secure ? t('Encrypted') : t('Not encrypted') }}
         </span>
+      </div>
+      <div class="pb-2.5 text-[13px] text-muted tabular-nums">
+        CmdPalm {{ state.hostVersion }} · <span class="whitespace-nowrap">{{ connectionLabel }}</span>
       </div>
       <p v-if="!secure" class="pb-3 text-[13px] leading-snug text-muted">
         {{ t('Others on this Wi-Fi could see what you type. To set up the encrypted connection, open CmdPalm’s settings on the Mac and choose') }} <b>{{ t('Phone Setup → Encrypted Connection') }}</b>{{ t('. Dictation and some phone features need it too.') }}
       </p>
     </section>
 
-    <div>
+    <div ref="featureArea">
       <div class="sticky top-0 z-10 -mx-1 mt-3 bg-surface px-1 py-2">
         <div class="grid grid-cols-5 rounded-2xl bg-surface-2 p-1" role="tablist" :aria-label="t('Feature settings')">
           <button
@@ -219,6 +217,14 @@ const times = (v: number) => `${v.toFixed(1)}×`
               :label="t('Show click buttons')"
               :hint="t('Click and Right-click buttons under the trackpad. Hold one and move another finger to drag.')"
             />
+            <Toggle
+              v-model="settings.showQuickActions"
+              :label="t('Quick Actions')"
+              :hint="settings.showQuickActions
+                ? t('Tap a shortcut to edit it. The row hides while typing or when space is tight.')
+                : t('Show up to five shortcuts above the trackpad.')"
+            />
+            <QuickActionSettings v-if="settings.showQuickActions" />
           </section>
           <h3 class="section">{{ t("Pointer & dragging") }}</h3>
           <section class="card">
@@ -427,6 +433,11 @@ const times = (v: number) => `${v.toFixed(1)}×`
           <h3 class="section">{{ t("Typing") }}</h3>
           <section class="card">
             <Toggle
+              v-model="settings.simpleTyping"
+              :label="t('Simple typing layout')"
+              :hint="t('Hide modifier and arrow keys while typing with the phone keyboard to give the trackpad more room.')"
+            />
+            <Toggle
               v-model="settings.liveTyping"
               :label="t('Live typing')"
               :hint="t('Text appears on the Mac as you type, including autocorrect. Turn off to compose text before sending.')"
@@ -457,7 +468,7 @@ const times = (v: number) => `${v.toFixed(1)}×`
 
         <template v-else-if="feature === 'display'">
           <p class="intro">{{ t('Choose how to view your Mac screen. Start viewing and choose a monitor in the Display tab.') }}</p>
-          <DisplayPreferences @quality="quality" />
+          <DisplayPreferences />
         </template>
 
         <template v-else-if="feature === 'deck'">
@@ -467,9 +478,15 @@ const times = (v: number) => `${v.toFixed(1)}×`
             <p class="pb-3 text-[13px] leading-snug text-muted">
               {{ t("Smaller buttons fit more on a page. Wider screens, like a phone turned sideways, show more columns.") }}
             </p>
+            <Toggle
+              v-if="state.features.activeApp"
+              v-model="settings.deckFollowApp"
+              :label="t('Follow active app')"
+              :hint="t('Switch Deck to the page linked to the Mac app in front.')"
+            />
           </section>
           <p class="mt-4 text-[13px] leading-relaxed text-muted">
-            {{ t('To add or arrange shortcuts, open Deck and tap Edit. Deck pages are shared across devices paired with this Mac; button size is set separately here.') }}
+            {{ t('To add or arrange shortcuts and link pages to apps, open Deck and tap Edit. These preferences apply to this device.') }}
           </p>
         </template>
       </section>

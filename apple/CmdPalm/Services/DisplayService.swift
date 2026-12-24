@@ -73,6 +73,11 @@ final class DisplayService: Sendable {
     }
 
     func displaysChanged() { Task { await controller.refreshDisplay() } }
+
+    static func identifier(_ display: CGDirectDisplayID) -> String? {
+        guard let uuid = CGDisplayCreateUUIDFromDisplayID(display)?.takeRetainedValue() else { return nil }
+        return CFUUIDCreateString(nil, uuid) as String
+    }
 }
 
 /// SCShareableContent isn't Sendable, which a Task's result must be.
@@ -109,7 +114,7 @@ private actor DisplayController {
                 let content = try await shareableContent()
                 let names = await Self.displayNames()
                 let displays = content.displays.filter { CGDisplayMirrorsDisplay($0.displayID) == kCGNullDirectDisplay }.compactMap { display -> DisplayInfo? in
-                    guard let id = Self.identifier(display.displayID) else { return nil }
+                    guard let id = DisplayService.identifier(display.displayID) else { return nil }
                     let pixels = DisplayVideo.sourcePixels(display)
                     return DisplayInfo(id: id, name: names[display.displayID] ?? "Display", width: UInt32(pixels.width), height: UInt32(pixels.height), main: display.displayID == CGMainDisplayID())
                 }.sorted { $0.main && !$1.main || $0.main == $1.main && $0.name.localizedStandardCompare($1.name) == .orderedAscending }
@@ -132,10 +137,6 @@ private actor DisplayController {
             await active?.configure(fps: Int(fps), bitrate: Int(bitrate))
         case let .keyFrame(generation):
             if gate.contains(generation), active?.generation == generation { active?.requestKeyframe() }
-        case let .focus(generation):
-            guard gate.contains(generation), active?.generation == generation, Permissions.isTrusted(), let display = active?.displayID else { return }
-            let bounds = CGDisplayBounds(display)
-            CGWarpMouseCursorPosition(CGPoint(x: bounds.midX, y: bounds.midY))
         case let .stop(generation):
             if pendingConfigure?.generation == generation { pendingConfigure = nil }
             guard active?.generation == generation else { return }
@@ -150,6 +151,9 @@ private actor DisplayController {
         revision &+= 1
         let ticket = revision
         let previous = active
+        // A monitor change can replace the capture within the same viewing lease.
+        // Retire the old input target before yielding, not after the new stream starts.
+        reference.host?.setDisplayTarget(session: config.session, generation: config.generation, displayId: nil)
         active = nil
         settings = nil
         await previous?.stop()
@@ -159,7 +163,7 @@ private actor DisplayController {
             guard CGPreflightScreenCaptureAccess() else { throw DisplayError.permission }
             let content = try await shareableContent()
             guard ticket == revision, gate.contains(config.generation) else { return }
-            guard let display = content.displays.first(where: { Self.identifier($0.displayID) == config.id }) else { throw DisplayError.missing }
+            guard let display = content.displays.first(where: { DisplayService.identifier($0.displayID) == config.id }) else { throw DisplayError.missing }
             var config = config
             if let pending = pendingConfigure, pending.generation == config.generation {
                 config.fps = pending.fps
@@ -177,6 +181,8 @@ private actor DisplayController {
                     settings = nil
                 }
                 await capture.stop()
+            } else {
+                reference.host?.setDisplayTarget(session: config.session, generation: config.generation, displayId: capture.displayID)
             }
         } catch {
             if let created {
@@ -208,7 +214,7 @@ private actor DisplayController {
         do {
             let content = try await shareableContent()
             guard gate.contains(config.generation) else { return }
-            guard let display = content.displays.first(where: { Self.identifier($0.displayID) == config.id }) else {
+            guard let display = content.displays.first(where: { DisplayService.identifier($0.displayID) == config.id }) else {
                 reference.host?.displayFailed(session: config.session, generation: config.generation, message: "The selected display was disconnected. Refresh the display list and choose another.")
                 return
             }
@@ -219,11 +225,6 @@ private actor DisplayController {
         } catch {
             reference.host?.displayFailed(session: config.session, generation: config.generation, message: "The display configuration changed. Refresh the display list and try again.")
         }
-    }
-
-    static func identifier(_ display: CGDirectDisplayID) -> String? {
-        guard let uuid = CGDisplayCreateUUIDFromDisplayID(display)?.takeRetainedValue() else { return nil }
-        return CFUUIDCreateString(nil, uuid) as String
     }
 
     private func shareableContent() async throws -> SCShareableContent {
@@ -721,20 +722,21 @@ final class DisplayCapture: NSObject, SCStreamOutput, SCStreamDelegate, @uncheck
     func requestKeyframe() {
         guard !settings.original else { return }
         flags.withLock { $0.keyframe = true }
-        queue.async {
+        queue.async { [weak self] in
+            guard let self, self.gate.contains(self.generation), !self.flags.withLock({ $0.stopped }) else { return }
             self.cancelRefinement()
             guard !self.keyframeWorkQueued else { return }
             self.keyframeWorkQueued = true
             // A changing desktop normally supplies the next frame itself.
             // Reuse the cached surface only if it remains idle for a moment.
-            self.queue.asyncAfter(deadline: .now() + .milliseconds(50)) { self.encodeLatestKeyframe() }
+            self.queue.asyncAfter(deadline: .now() + .milliseconds(50)) { [weak self] in self?.encodeLatestKeyframe() }
         }
     }
 
     private func encodeLatestKeyframe() {
         guard gate.contains(generation), !flags.withLock({ $0.stopped }), let latestImage else { keyframeWorkQueued = false; return }
         if flags.withLock({ $0.encoding }) {
-            queue.asyncAfter(deadline: .now() + .milliseconds(16)) { self.encodeLatestKeyframe() }
+            queue.asyncAfter(deadline: .now() + .milliseconds(16)) { [weak self] in self?.encodeLatestKeyframe() }
             return
         }
         keyframeWorkQueued = false
