@@ -84,8 +84,9 @@ Screen mirroring, trackpad, keyboard, shortcut deck and voice typing, together i
 <a href="https://cmdpalm.app/guides/mac-screen-on-phone/"><img src="docs/media/display.webp" width="800" alt="A portrait phone mirrors the Mac display, moves the same pointer, and types the same words on both screens" /></a>
 
 **Screen mirroring** puts a selected Mac display on your phone, with a trackpad
-or keyboard beneath the live preview. Choose View or fullscreen for more space,
-pinch to zoom, pan, and bring the pointer onto the selected display. Automatic,
+or keyboard beneath the live preview. Choose **View** to hide those controls.
+In fullscreen, touch controls the Mac by default. Switch to **View only**
+to zoom and pan locally. Automatic,
 Save battery and Sharper text tune the stream; **HD text · lossless** preserves
 picture detail up to 4K and updates changed areas up to four times per second.
 
@@ -96,9 +97,32 @@ access for the device under **Devices**. Pairing for control does not grant view
 A phone can ask, but you approve on the Mac with its own trackpad, mouse or
 keyboard, unless you let paired devices approve requests under **Devices**.
 One allowed device can view one selected display at a time. Media is encrypted
-over WebRTC; HTTPS also protects the browser page, controls and pairing. Leaving
-Display or pausing, locking or sleeping the Mac ends viewing. Audio continues to
-play on the Mac.
+over WebRTC; HTTPS also protects the browser page, controls and pairing. Pin
+the preview to keep it visible on other CmdPalm tabs. Drag the picture or tap
+the grip to switch corners. Tap the picture to return to Display, or tap the
+fullscreen button for a closer look. **Exit** takes you back to your other tab.
+In fullscreen, use the left or right rotation button to fit a wide Mac screen
+along the length of an upright phone, even with orientation lock on. Tap the
+angle to return upright. **Fit** resets zoom without undoing the turn.
+
+With **Touch on** in fullscreen, tap to click, double-tap to open an item
+or swipe to scroll under your finger. Hold for about half a second, then
+lift to right-click or move to drag. With a mouse or pen, drag directly.
+Pinch or spread two fingers to zoom, turn them to rotate, or double-tap
+with two fingers for Smart Zoom. Sliding both fingers together scrolls.
+These gestures target the point between your fingers, even on a turned
+picture. They use Mac pointer and trackpad events, not a native touchscreen.
+They require Accessibility permission and support in the Mac app.
+
+Tap **Touch on** to switch to **View only** and pinch or pan just the
+picture on your phone. The toolbar zoom and rotation buttons always adjust
+only the picture. In View only, **Pointer here** is disabled and an attached
+keyboard stays local. Tap **View only** to control the Mac again.
+CmdPalm remembers that choice separately from **Tap display to click**,
+which enables clicks on the smaller Display preview.
+Going fullscreen cancels dictation, so tap Stop first to keep the final words.
+Closing the preview stops sharing. Backgrounding the phone app or pausing, locking or sleeping
+the Mac ends viewing. Audio continues to play on the Mac.
 
 [Screen mirroring setup →](https://cmdpalm.app/docs/screen-mirroring/)
 
@@ -116,6 +140,15 @@ scroll strip that keeps going while you hold it, smooth pinch zoom and
 two-finger rotation like a Mac trackpad, and three- and four-finger gestures
 you can assign. The pointer glides smoothly even on busy Wi-Fi.
 
+Tap the crosshair on **Trackpad** to **Find My Pointer**. A ring briefly
+follows the pointer on the Mac without moving or clicking it, even when
+screen mirroring is off. You can also assign it to a gesture or Deck button.
+
+Turn on **Settings → Trackpad → Quick Actions** for up to five shortcuts
+above the pad. Tap a shortcut in Settings to change its action or label and
+use the arrows to reorder it. The row is specific to this device and hides
+while typing or when space is tight.
+
 </td>
 <td width="50%" valign="top">
 
@@ -127,6 +160,13 @@ and follows the Mac when you switch input sources. Shortcuts arrive intact
 even on shaky Wi-Fi, and you can hold several keys at once for any
 combination. Sideways keyboard fills an upright phone with the full Mac
 keyboard.
+In **Type**, use **Live** to type as you go or turn it off to review a draft.
+Enable **Settings → Keyboard → Simple typing layout** for more trackpad space.
+Changing tabs, clicking on Trackpad or tapping the Mac picture starts a fresh
+edit, so corrections stay at the new cursor position. Display keeps unsent
+drafts across tabs, even with the preview pinned.
+If the connection drops, unsent edits stay in the open panel for review.
+Send or clear the draft to resume Live.
 
 </td>
 </tr>
@@ -152,6 +192,9 @@ system actions, Shortcuts automations, mouse clicks and multi-step
 sequences that run in order, shared by all your devices. Shell commands work
 too, once you allow them.
 Tap Edit and drag the page tabs to reorder them across your devices.
+Link a page to a Mac app and turn on **Follow active app** in Deck settings
+to switch to its first linked page when the app comes forward. Pin the current
+page to hold it in view. Edit also offers starter pages for Keynote and VS Code.
 Undo and redo in the Edit toolbar recover accepted edits, including deleted
 buttons and pages. Changes from another device clear this device’s Undo history.
 App buttons offer **Show / hide**, **Open**, **Hide** and **Quit**.
@@ -167,8 +210,11 @@ running the next step; a failed Shortcut stops the sequence.
 
 #### Apps and media
 Launch, switch, hide and quit apps with their real icons, including apps on
-an external drive. Play, pause and skip, and set the volume, display
-brightness and keyboard backlight.
+an external drive. Touch and hold an open app to move its front window to
+another display using **Move window to display**. This requires Accessibility
+and an extended desktop. Screen mirroring can stay off. Play, pause and
+skip, or adjust volume, display brightness and keyboard backlight. The volume
+slider shows a percentage and cancels pending adjustments when you mute.
 
 </td>
 <td valign="top">
@@ -331,6 +377,7 @@ copy you intentionally downloaded from the official releases.
 
 ## Get started in a minute
 
+See [what changed in 1.2.0 and 1.2.1](https://cmdpalm.app/docs/whats-new/).
 The [CmdPalm docs](https://cmdpalm.app/docs/) explain every screen, setting
 and button in detail, from [getting started](https://cmdpalm.app/docs/getting-started/)
 to the [encrypted connection](https://cmdpalm.app/docs/encrypted-connection/)
@@ -350,6 +397,16 @@ and [troubleshooting](https://cmdpalm.app/docs/troubleshooting/).
      Mac, then install CmdPalm from Chrome's menu. Without it, Chrome can add
      a shortcut that opens in a browser tab.
 
+New Home Screen shortcuts use a short version of the Mac’s name. To add a
+second phone, choose **Pair Another** in the Mac menu. Choose **Hide QR Code**
+to return to the device list.
+
+By default, use the Mac’s own mouse, trackpad or keyboard to enable PIN
+pairing, pairing requests or proxy access. **Settings → Devices → Let paired
+devices approve requests** also lets paired controllers enable those options.
+Read the [access settings](https://cmdpalm.app/docs/settings-and-devices/#approve-changes-on-the-mac)
+before allowing remote approval.
+
 > [!TIP]
 > If scanning the QR code on an Android phone doesn't open CmdPalm, set
 > **QR link uses** to **IP Address** under the QR code. Some Android phones
@@ -361,8 +418,12 @@ Browsers allow the microphone only over an encrypted connection. Open
 **Settings → Phone Setup → Encrypted Connection** on the Mac, install the
 certificate on your phone as shown, then pair with the **Encrypted link**.
 Trackpad, keyboard, Deck and screen mirroring also work over HTTP. You can
-dictate with the microphone button on your phone's own keyboard over either
-connection.
+also use the microphone on your phone’s own keyboard over either connection.
+
+Tap the microphone on **Trackpad** to dictate directly into the active Mac
+window, or use it in the typing panel with **Live** off to review the text
+before sending. Tap the stop button to finish, even while the microphone is
+opening.
 
 Your Mac recognises the speech itself, so voice typing needs on-device
 recognition for your phone's language. If CmdPalm says it isn't available,
@@ -408,6 +469,17 @@ move focus through the phone UI. To send Tab to the Mac, open the on-screen
 **Keyboard → Mac** layout and tap **Tab**. Use its **Shift** key to send Shift+Tab.
 
 ## Troubleshooting
+
+<details>
+<summary><strong>The Mac menu is too tall or goes blank when my phone connects</strong></summary>
+<br />
+
+Update to **1.2.1** or later. The pairing panel fits its contents and the
+device row, Settings and Quit stay visible when a phone connects. Long lists
+of devices and requests scroll inside the menu. If you cannot reach Settings,
+[download the latest version](https://cmdpalm.app/download/).
+
+</details>
 
 <details>
 <summary><strong>The phone can't reach the Mac</strong></summary>

@@ -4,12 +4,24 @@ import { Check } from '@lucide/vue'
 import { computed } from 'vue'
 import { state } from '@/lib/connection'
 import { releaseAll } from '@/lib/input'
+import { screen, startViewing } from '@/lib/screen'
 import { settings, type Settings } from '@/lib/settings'
 import RangeRow from './RangeRow.vue'
 import Segmented from './Segmented.vue'
+import Toggle from './Toggle.vue'
 
 withDefaults(defineProps<{ showLayout?: boolean }>(), { showLayout: true })
 const emit = defineEmits<{ quality: [value: Settings['displayQuality']] }>()
+
+function selectQuality(value: Settings['displayQuality']) {
+  // Changing quality stops the stream synchronously. Only restart a view
+  // that was already running, from either settings surface.
+  const resume = screen.active && (screen.status === 'connecting' || screen.status === 'live') && value !== settings.displayQuality
+  settings.displayQuality = value
+  emit('quality', value)
+  if (resume) void startViewing()
+}
+
 const mode = computed({
   get: () => settings.displayControls,
   set: (value) => {
@@ -36,6 +48,22 @@ const qualities = [
       { value: 'keyboard', label: t('Keyboard') },
     ]"
   />
+  <template v-if="state.features.displayTap">
+    <Toggle
+      v-model="settings.fullscreenTouch"
+      :label="t('Fullscreen touch')"
+      :hint="!state.features.permission
+        ? t('To click on the Mac, allow CmdPalm in System Settings → Privacy & Security → Accessibility.')
+        : state.features.displayTouch
+          ? t('Tap to click, double-tap to open, swipe to scroll. Hold and lift to right-click, or hold and move to drag.')
+          : t('Tap the fullscreen picture to click on the Mac. Use the Touch button to switch this off while watching.')"
+    />
+    <Toggle
+      v-model="settings.displayTapToClick"
+      :label="t('Tap display to click')"
+      :hint="t('Also click on the smaller picture in Display. Tapping a floating preview always opens Display instead.')"
+    />
+  </template>
   <fieldset class="mt-3 min-w-0">
     <legend class="mb-2 text-[15px] font-medium">{{ t('Viewing quality') }}</legend>
     <button
@@ -46,7 +74,7 @@ const qualities = [
       :class="settings.displayQuality === choice.value ? 'border-accent bg-accent-soft' : 'border-transparent bg-surface-2'"
       :disabled="choice.value === 'original' && !state.features.displayOriginal"
       :aria-pressed="settings.displayQuality === choice.value"
-      @click="emit('quality', choice.value)"
+      @click="selectQuality(choice.value)"
     >
       <span class="min-w-0 flex-1">
         <span class="block text-[15px] font-medium">{{ t(choice.label) }}</span>
@@ -68,6 +96,12 @@ const qualities = [
     :format="(value) => `${Math.round(value * 100)}%`"
   />
   <p class="mt-3 text-[13px] leading-relaxed text-muted">
-    {{ t('Pinch or drag a zoomed preview to look around. Use the trackpad or keyboard to control the Mac.') }}
+    <template v-if="state.features.displayTransform">
+      {{ t('With Touch on, pinch or turn two fingers to zoom or rotate in supported Mac apps. Double-tap with two fingers for Smart Zoom.') }}
+      {{ t('Switch to View only to pinch and pan just the picture.') }}
+    </template>
+    <template v-else>{{ t('Pinch to zoom and drag to look around.') }}</template>
+    {{ t('The fullscreen zoom and rotation buttons only change the picture on this device. Tap the angle to turn it upright.') }}
   </p>
+  <p class="mt-2 text-[13px] leading-relaxed text-muted">{{ t('Pin a live preview to see it on other tabs, then drag it or tap its grip to switch corners.') }}</p>
 </template>

@@ -67,6 +67,7 @@ export const SYSTEM_ACTIONS = [
   'showDesktop',
   'launchpad',
   'spotlight',
+  'findPointer',
   'lookUp',
   'spaceLeft',
   'spaceRight',
@@ -131,6 +132,7 @@ export interface DeckPage {
   id: string
   name: string
   columns: number
+  appId?: string
   tiles: Tile[]
 }
 
@@ -179,7 +181,10 @@ export type ClientMessage =
   | { t: 'action'; action: Action; id?: number }
   | { t: 'release' }
   | { t: 'apps' }
+  | { t: 'followActiveApp'; enabled: boolean }
   | { t: 'appAction'; id: string; op: AppOp }
+  | { t: 'windowDisplays'; id: number; appId: string }
+  | { t: 'moveWindow'; id: number; appId: string; displayId: string }
   | { t: 'deckSave'; deck: Deck; id?: number; revision?: number }
   | { t: 'volume'; value?: number; muted?: boolean }
   | { t: 'clipboardSet'; text: string }
@@ -196,7 +201,12 @@ export type ClientMessage =
   | { t: 'displayStop'; id: number }
   | { t: 'displayAlive'; id: number }
   | { t: 'displayFocus'; id: number }
+  | { t: 'displayTap'; id: number; x: number; y: number }
+  | { t: 'displayTouch'; id: number; op: DisplayTouchOp; x: number; y: number }
+  | { t: 'displayTransform'; id: number; phase: TransformPhase; x: number; y: number; scale: number; rotation: number }
 
+export type DisplayTouchOp = 'rightClick' | 'scrollStart' | 'dragStart' | 'move' | 'end' | 'cancel' | 'smartZoom'
+export type TransformPhase = 'begin' | 'change' | 'end'
 export type DisplayQuality = 'auto' | 'battery' | 'sharp' | 'original'
 
 export interface DisplayInfo {
@@ -216,6 +226,12 @@ export interface Features {
   display?: boolean
   displayRequests?: boolean
   displayOriginal?: boolean
+  displayTap?: boolean
+  displayTouch?: boolean
+  displayTransform?: boolean
+  windowMoves?: boolean
+  activeApp?: boolean
+  findPointer?: boolean
 }
 
 export interface KeyCap {
@@ -255,7 +271,7 @@ export type ServerMessage =
   | {
       t: 'welcome'
       v: number
-      host: { name: string; version: string; os: string }
+      host: { name: string; homeScreenName?: string; version: string; os: string }
       sessionKey: string
       token?: string
       features: Features
@@ -274,6 +290,8 @@ export type ServerMessage =
   | { t: 'pong'; id: number }
   | { t: 'apps'; apps: AppEntry[] }
   | { t: 'appsChanged' }
+  | { t: 'activeApp'; appId: string | null }
+  | { t: 'windowDisplays'; id: number; displays: DisplayInfo[]; currentDisplayId?: string; message?: string }
   | { t: 'displayAccess'; allowed: boolean }
   | { t: 'displayRequest'; id: number; state: string; message?: string }
   | { t: 'displays'; id: number; displays: DisplayInfo[]; message?: string; canRequest?: boolean }

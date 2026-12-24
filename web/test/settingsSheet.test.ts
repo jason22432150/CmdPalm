@@ -43,11 +43,66 @@ async function settings() {
 }
 
 describe('settings feature tabs', () => {
+  it('adds, reorders, renames and removes Quick Actions without running them or changing the shared Deck', async () => {
+    const deck = JSON.stringify(connection.state.deck)
+    await settings()
+    await click('Quick Actions')
+    await vi.dynamicImportSettled()
+    const named = (name: string) => document.querySelector<HTMLButtonElement>(`button[aria-label="${name}"]`)!
+    await click('Add quick action')
+    const dialog = document.querySelector<HTMLElement>('[role="dialog"][aria-label="New action"]')!
+    await click('Run Shortcut')
+    expect(button('Save', dialog).disabled).toBe(true)
+    await click('Media & sound')
+    await click('Volume Up')
+    const label = dialog.querySelector('input')!
+    label.value = ' Louder '
+    label.dispatchEvent(new Event('input', { bubbles: true }))
+    await click('Save')
+    expect(prefs.settings.quickActions.at(-1)).toEqual({ label: 'Louder', action: { kind: 'media', key: 'volumeUp' } })
+    expect(document.querySelector('[role="tabpanel"]')!.textContent).not.toContain('Add quick action')
+    named('Move Louder up').click()
+    await nextTick()
+    expect(prefs.settings.quickActions.at(-2)?.label).toBe('Louder')
+    named('Edit Louder').click()
+    await nextTick()
+    await click('Mute')
+    document.querySelector<HTMLButtonElement>('[aria-label="Edit action"] [aria-label="Close"]')!.click()
+    await nextTick()
+    expect(prefs.settings.quickActions.at(-2)?.action).toEqual({ kind: 'media', key: 'volumeUp' })
+    named('Edit Copy').click()
+    await nextTick()
+    named('Remove quick action').click()
+    await nextTick()
+    await click('Quick Actions')
+    expect(prefs.settings.showQuickActions).toBe(false)
+    vi.advanceTimersByTime(200)
+    const stored = JSON.parse(localStorage.getItem('cmdpalm.settings')!)
+    expect(stored.quickActions.map((item: { action: { name?: string; key?: string } }) => item.action.name ?? item.action.key)).toEqual(['paste', 'undo', 'volumeUp', 'spotlight'])
+    expect(JSON.stringify(connection.state.deck)).toBe(deck)
+    expect(lastSocket().sent.some(m => m.t === 'action' || m.t === 'deckSave')).toBe(false)
+  })
+
+  it('does not overwrite a replacement shortcut if settings changed with an editor open', async () => {
+    prefs.settings.showQuickActions = true
+    await settings()
+    await vi.dynamicImportSettled()
+    document.querySelector<HTMLButtonElement>('button[aria-label="Edit Copy"]')!.click()
+    await nextTick()
+    prefs.settings.quickActions = [{ label: 'Next', action: { kind: 'media', key: 'next' } }]
+    await nextTick()
+    expect(button('Save').disabled).toBe(true)
+    expect(document.querySelector('[aria-label="Remove quick action"]')).toBeNull()
+    expect(prefs.settings.quickActions[0]?.label).toBe('Next')
+  })
+
   it('keeps Mac details above the feature tabs, device actions below, and edits saved between tabs', async () => {
-    connection.state.latency = 8
     await settings()
     expect(document.querySelectorAll('[aria-label="Feature settings"] button')).toHaveLength(5)
     const dialog = document.querySelector<HTMLElement>('[role="dialog"]')!
+    expect(dialog.textContent).not.toContain('Connected ·')
+    connection.state.latency = 8
+    await nextTick()
     expect(dialog.textContent).toContain('CmdPalm 1.0 · Connected · 8 ms')
     expect(dialog.textContent).toContain('Not encrypted')
     expect(dialog.textContent).toContain('Others on this Wi-Fi')
@@ -93,6 +148,20 @@ describe('settings feature tabs', () => {
     }
   })
 
+  it('keeps newly selected settings visible when the phone keyboard leaves a short sheet', async () => {
+    await settings()
+    const scroller = document.querySelector<HTMLElement>('[role="dialog"]')!.lastElementChild!
+    const features = document.getElementById('settings-feature-panel')!.parentElement!
+    Object.defineProperty(scroller, 'clientHeight', { value: 230 })
+    scroller.scrollTop = 520
+    scroller.getBoundingClientRect = () => new DOMRect(0, 90, 320, 230)
+    features.getBoundingClientRect = () => new DOMRect(0, 90 + 156 - scroller.scrollTop, 320, 930)
+    button('Display').focus()
+    await click('Display')
+    expect(features.getBoundingClientRect().top).toBe(scroller.getBoundingClientRect().top)
+    expect(document.activeElement).toBe(button('Display'))
+  })
+
   it('opens the current feature and switches tabs with a hardware keyboard', async () => {
     prefs.settings.tab = 'keyboard'
     await settings()
@@ -121,10 +190,12 @@ describe('settings feature tabs', () => {
     await nextTick()
     expect(prefs.settings.fourFinger.tap).toBeNull()
     await click('Tap')
-    document.querySelector<HTMLButtonElement>('[aria-label="Four-finger tap"] [role="switch"]')!.click()
-    await nextTick()
+    const reopened = document.querySelector<HTMLElement>('[aria-label="Four-finger tap"]')!
+    reopened.querySelector<HTMLButtonElement>('[role="switch"]')!.click()
+    await vi.dynamicImportSettled()
+    button('Show Desktop', reopened).click()
     await click('Save')
-    expect(prefs.settings.fourFinger.tap).toEqual({ kind: 'system', name: 'missionControl' })
+    expect(prefs.settings.fourFinger.tap).toEqual({ kind: 'system', name: 'showDesktop' })
     expect(prefs.settings.threeFinger.tap).toEqual({ kind: 'mouse', button: 'middle' })
   })
 
@@ -185,6 +256,7 @@ describe('settings feature tabs', () => {
     const start = vi.spyOn(viewing, 'startViewing').mockResolvedValue()
     await settings()
     await click('Display')
+    await vi.dynamicImportSettled()
     expect(button('HD text').disabled).toBe(true)
     viewing.screen.active = true
     viewing.screen.status = 'live'

@@ -45,6 +45,20 @@ describe('migrating stored settings', () => {
     expect(out.fourFinger.left).toEqual({ kind: 'system', name: 'nextTab' })
   })
 
+  it('keeps the shortcut row opt-in and accepts only supported, valid actions in order', () => {
+    expect(migrate({}).showQuickActions).toBe(false)
+    const copy = { label: '', action: { kind: 'system', name: 'copy' } }
+    const custom = { label: 'Start', action: { kind: 'shortcut', name: 'Work' } }
+    const result = migrate({ quickActions: [
+      copy, { label: '', action: { kind: 'system', name: '__proto__' } },
+      { label: '', action: { kind: 'keys', code: -1, mods: 1 } },
+      { label: '', action: { kind: 'sequence', steps: [copy.action] } }, custom,
+    ] })
+    expect(result.quickActions).toEqual([copy, custom])
+    expect(migrate({ quickActions: Array(10).fill(copy) }).quickActions).toHaveLength(5)
+    expect(migrate({ quickActions: [null, { label: 5, action: copy.action }] }).quickActions).toEqual(defaultSettings().quickActions)
+  })
+
   it('keeps other settings when a gesture map is null', () => {
     const out = migrate({ pointerSpeed: 2, theme: 'light', threeFinger: null, fourFinger: null })
     expect(out.pointerSpeed).toBe(2)

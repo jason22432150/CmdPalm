@@ -13,6 +13,67 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 - Traditional Chinese (Taiwan) interface for macOS and the phone client, with English fallback and a language selector on both devices. On the Mac, reopen CmdPalm after changing its language.
 
+## [1.2.1] - 2026-12-24
+
+### Fixed
+
+- The Mac menu now fits the pairing code without leaving large blank spaces above and below it.
+- Connecting your phone no longer leaves a blank panel below the header. Your device, **Pair Another**, **Settings** and **Quit CmdPalm** stay visible as the menu resizes.
+
+## [1.2.0] - 2026-12-24
+
+You can now control your Mac by touching the live picture on your phone. Pin the picture while you type, dictate straight from Trackpad, and let Deck bring up the shortcuts for the app you’re using.
+
+### Control your Mac from the picture
+
+- **Tap to click** is on by default in fullscreen. Double-tap to open an item, swipe to scroll, hold and lift to right-click, or hold and move to drag. For the smaller preview, enable **Tap display to click** in Display options.
+- With **Touch on**, pinch or rotate with two fingers to zoom or turn content in supported Mac apps. Double-tap with two fingers for Smart Zoom. Gestures target the point between your fingers.
+- Tap **Touch on** to switch to **View only**. Pinch and pan the picture on your phone, keep hardware keyboard input local and disable **Pointer here**. CmdPalm remembers this choice separately from preview clicks.
+- Rotate the fullscreen picture left or right while holding the phone upright. Tap the angle to reset it. Fullscreen drags in Chrome no longer select the viewer instructions.
+- **Pin a live preview** to keep watching while using other tabs. Drag the picture or grip, tap the grip to change corners, or tap the picture to return to Display. Go fullscreen and exit back to the same tab, or stop viewing directly from the card.
+- The floating preview fits above the typing panel and keeps Send accessible. Its controls line up in one row when space is tight. Smaller landscape screens can fit the trackpad beside the picture, and you can scroll the access instructions in a short preview.
+
+### Trackpad, typing and dictation
+
+- **Find My Pointer** highlights the Mac cursor without moving it. Try it on Trackpad or assign it to a Deck button or gesture.
+- Enable **Quick Actions** in Trackpad settings to add, name and reorder up to five shortcuts above the pad. Each device gets its own row without changing the shared Deck.
+- On an encrypted connection, tap the Trackpad microphone to **dictate directly** into the active Mac window. You can stop even while the microphone is opening. Stop clears the listening preview while still accepting the final words.
+- **Simple typing layout** in Keyboard settings makes more room for the trackpad. Extra key rows tuck away on short screens, and Trackpad and Keyboard keep two lines of text visible above the phone keyboard.
+- Live typing starts a fresh edit after you switch tabs, click with the trackpad or tap the Mac picture. Corrections won’t delete text at the new cursor position. Unsent edits stay available for review after reconnecting.
+- Display keeps unsent drafts across tab changes, including when the picture is pinned. Returning to the keyboard lets you review the text before sending it.
+- Leaving a typing panel, changing the cursor with a click, pausing or disconnecting discards late paste and dictation results. Opening fullscreen also stops the microphone and releases held controls underneath.
+
+### Deck, apps and multiple displays
+
+- Link Deck pages to Mac apps and enable **Follow active app** in Deck settings. Pin a page to keep it in view. New starter pages cover Keynote and VS Code, including support for current and older Keynote app IDs.
+- Following pauses in the background and when control is paused. It also recovers if another device removes the page you were editing.
+- Dense pages adjust spacing and columns to keep buttons at least 44 pixels wide on small phones. Other devices keep their layout. Labels have more room, and the file-text icon now appears correctly.
+- Dragging Deck pages and custom keyboard tabs on a touchscreen works reliably. Large Deck edits save faster, and the Mac’s page and button counts update as soon as a save succeeds.
+- **Move windows between displays** by holding an open app in Apps. CmdPalm skips the current display when known, lets you refresh after connecting a monitor and explains when a window can’t move. This uses Accessibility and works without screen mirroring.
+
+### Phone layout and media
+
+- New Home Screen shortcuts use a short version of the Mac’s name so you can tell your Macs apart.
+- Landscape navigation keeps Settings and **Release all** within reach, with two columns of tabs on short screens. The selected tab is clearer in portrait, and releasing keys no longer covers the next control with a banner.
+- Settings keeps the selected controls in view above the keyboard and gives the Mac name and response time more room. Updating from 1.1.0 preserves newer settings on the Mac when phone preferences haven’t changed.
+- Media places playback and volume beside the other controls in landscape. Brightness and backlight buttons are easier to reach on short portrait screens. The volume slider shows a percentage and keeps your last adjustment through slow replies.
+- Pending volume changes no longer undo Mute or carry over when volume control becomes unavailable. Held volume buttons stop repeating when the slider appears.
+
+### Faster connections and more reliable input
+
+- Trackpad opens sooner. The phone loads editors only when needed, requests Mac icons as they come into view and refreshes app lists when you return. The Mac compresses phone files and reuses cached copies more reliably.
+- Touch indicators update once per frame without delaying input. Live typing processes the changed part of a draft, and reopening Settings no longer leaves extra network listeners running.
+- Live video and HD text start connecting sooner. Refreshing the display list no longer releases held keys or causes extra vibrations. Stopped captures discard pending frame requests.
+- Buffered video cannot re-enable clicks during an interruption, and a late connection check cannot restart an expired viewing session.
+- When the Mac restarts sharing, the phone immediately begins reconnecting and resets its response time reading. During slowdowns, Trackpad combines recent motion and drops stale movement to avoid jumps when the connection recovers.
+- Interrupted touches release mouse buttons, keys and media controls without leaving modifiers active.
+
+### Mac app and access settings
+
+- By default, enabling **Allow pairing with a PIN**, **Allow devices to ask to pair** or **Accept connections through a proxy on this Mac** requires the Mac’s own mouse, trackpad or keyboard. Paired devices can enable these options if you’ve turned on **Let paired devices approve requests**.
+- Long lists of devices and pairing requests scroll inside the menu bar panel, keeping Pause, Settings and Quit in reach.
+- The download is smaller. CmdPalm now uses one cryptography library, removes debug information and build-machine folder names from the shipped app, and lists repeated license texts only once. This release also updates dependencies and reduces copying of the Mac’s configuration.
+
 ## [1.1.0] - 2026-11-27
 
 A phone can no longer approve its own access, and you can let paired devices
@@ -856,7 +917,7 @@ The first release.
   device, so they survive a cleared browser, and you can copy them from
   another device.
 
-[Unreleased]: https://github.com/rahatsagor/CmdPalm/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/rahatsagor/CmdPalm/compare/v1.2.1...HEAD
 [0.7.0]: https://github.com/rahatsagor/CmdPalm/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/rahatsagor/CmdPalm/compare/v0.5.2...v0.6.0
 [0.5.2]: https://github.com/rahatsagor/CmdPalm/compare/v0.5.1...v0.5.2
@@ -873,3 +934,5 @@ The first release.
 [0.8.1]: https://github.com/rahatsagor/CmdPalm/compare/v0.8.0...v0.8.1
 [1.0.0]: https://github.com/rahatsagor/CmdPalm/compare/v0.8.1...v1.0.0
 [1.1.0]: https://github.com/rahatsagor/CmdPalm/compare/v1.0.0...v1.1.0
+[1.2.0]: https://github.com/rahatsagor/CmdPalm/compare/v1.1.0...v1.2.0
+[1.2.1]: https://github.com/rahatsagor/CmdPalm/compare/v1.2.0...v1.2.1

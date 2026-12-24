@@ -16,7 +16,7 @@ at the first byte of each connection to tell them apart.
 | --- | --- |
 | `/` and other paths | The phone app (static files). |
 | `/ws` | The WebSocket. The `Origin` header, when present, must match `Host` (see below for proxies). |
-| `/api/info` | `{"name", "version", "protocol", "secure"}`. No authentication. |
+| `/api/info` | `{"name", "homeScreenName", "version", "protocol", "secure"}`. `homeScreenName` is the short install label or null. No authentication. |
 | `/api/icon?id=<bundle id>&size=<px>&k=<session key>` | App icon as PNG, 64 to 512 px. Needs the `sessionKey` from `welcome`. |
 | `/cmdpalm.crt` | The Mac's certificate authority (DER), for installing on the phone. |
 
@@ -91,10 +91,10 @@ On success the Mac sends `welcome`:
 | Field | Meaning |
 | --- | --- |
 | `v` | Protocol version. |
-| `host` | `{name, version, os}`. |
+| `host` | `{name, homeScreenName?, version, os}`. `homeScreenName` is the short install label. |
 | `sessionKey` | Short-lived key for `/api/icon`. |
 | `token` | Present after a new pairing with `remember: true`. Store it and use it for `token` auth. |
-| `features` | `{voice, shell, secure, permission, display, displayRequests, displayOriginal}`: voice typing available, shell commands allowed, connection is TLS, Mac has Accessibility permission, screen mirroring enabled globally, native screen-access requests supported, lossless HD text supported. Display fields are absent on older hosts. They do not themselves grant this device screen access. |
+| `features` | `{voice, shell, secure, permission}`: voice typing available, shell commands allowed, connection is TLS, Mac has Accessibility permission. Additional capabilities are listed below. |
 | `deck` | The current deck (see below). |
 | `deckRevision` | The revision of the current deck during this host run. Missing on older hosts. Send it with `deckSave` to avoid overwriting newer changes. |
 | `layout` | The Mac's keyboard layout, if known. |
@@ -103,7 +103,22 @@ On success the Mac sends `welcome`:
 | `paused` | Input is paused on the Mac. |
 | `settings` | `{settings, updatedAt}`: the settings this device saved with `settingsSave`, if the Mac has any (see [Phone settings](#phone-settings)). |
 
-Otherwise the Mac sends `denied` and closes the connection:
+Newer hosts also advertise these flags in `features`. Missing flags mean
+unsupported. None of them grants the device access to the screen.
+
+| Flag | Meaning |
+| --- | --- |
+| `display` | Screen mirroring is enabled globally. |
+| `displayRequests` | Devices may request native approval to view a display. |
+| `displayOriginal` | Lossless HD text is supported. |
+| `displayTap` | A viewer can send clicks on the live picture. Requires Accessibility. |
+| `displayTouch` | A viewer can also right-click, scroll and drag on the live picture. |
+| `displayTransform` | A viewer can send a pinch, rotation or Smart Zoom at a point on the live picture. |
+| `windowMoves` | Apps can list destinations and move windows. Moving requires Accessibility, not screen mirroring. |
+| `activeApp` | Deck can subscribe to the front app's bundle ID. |
+| `findPointer` | The `findPointer` system action briefly highlights the existing pointer on the Mac. No movement, click, screen access or pointer coordinates are involved in the request or reply. |
+
+If the connection is refused, the Mac sends `denied` and closes the connection:
 
 | `reason` | Meaning |
 | --- | --- |
@@ -169,6 +184,11 @@ Little-endian. The first byte is the type.
 | `0x05` | `kind: u8, phase: u8, value: f32` | A trackpad gesture for apps to handle. Kinds: 1 zoom (`value` is the change in magnification, as a fraction), 2 rotate (degrees, counterclockwise), 3 smart zoom (phase and value unused). Phases as for scrolling; zoom and rotation can run at once, and the Mac ends one that stops getting updates for a second. |
 | `0x10` | `pcm: i16…` | Microphone audio for voice typing: 16 kHz, mono. |
 
+The phone combines relative motion while the socket is backed up. It drops
+unsent batches after 100 ms, on pause, on release-all or on disconnect.
+Fresh deltas precede clicks and button lifts. End and cancel messages do not
+wait for the backlog to drain.
+
 ### Actions
 
 `{"t":"action","action":{…},"id":n}` runs an action. If `id` is given, the Mac
@@ -195,7 +215,10 @@ can't read. Actions are the same objects deck buttons store, tagged by `kind`:
 | Message | Fields | Reply |
 | --- | --- | --- |
 | `apps` | | `apps` |
+| `followActiveApp` | `enabled` | With `features.activeApp`, subscribe the session to `activeApp` messages. Enabling sends the current bundle ID as `appId` (or null), then changes while subscribed. |
 | `appAction` | `id`, `op` | `appsChanged` once the app responds |
+| `windowDisplays` | `id`, optional `appId` | `windowDisplays` with the request ID, available extended displays, optional `currentDisplayId` for the app’s front window, and an optional error message. |
+| `moveWindow` | `id`, `appId`, `displayId` | With `features.windowMoves`, returns `actionResult` with the same ID. Uses Accessibility to move the app’s front standard window. |
 | `deckSave` | `deck`, optional `id` and `revision` | `deck` to every device after persistence succeeds. With `id`, also returns `deckSaved` with that ID, success and revision. A stale `revision` is rejected. Without `id`, failures use a `notice` with code `deck`. |
 | `volume` | `value?`, `muted?` | `volume` |
 | `clipboardSet` | `text`, up to 64 KiB | a `notice` with code `tooLong` if it is longer |
@@ -212,6 +235,8 @@ can't read. Actions are the same objects deck buttons store, tagged by `kind`:
 | --- | --- | --- |
 | `apps` | `apps: [{id, name, running, active, hidden}]` | Answer to `apps`. |
 | `appsChanged` | | Apps launched, quit, hid or changed focus. Request `apps` again if the list is visible. |
+| `activeApp` | `appId: string or null` | Current front app's bundle ID on subscription, then each change until unsubscribed. |
+| `windowDisplays` | `id`, `displays`, `currentDisplayId?`, `message?` | Answer to `windowDisplays`. The current display may be unknown. A refresh uses a new ID; ignore answers to older requests. |
 | `deck` | `deck`, `revision` | The deck changed. Revisions are present on updated hosts. |
 | `deckSaved` | `id`, `ok`, `revision`, `message?` | Answer to a `deckSave` with a valid ID, after persistence succeeds or the save is refused, including an unreadable deck body. Keep the edit’s draft until this reply. |
 | `layout` | `layout` | The Mac's input source changed. |
@@ -223,10 +248,10 @@ can't read. Actions are the same objects deck buttons store, tagged by `kind`:
 | `notice` | `level`, `code`, `message` | Something the person should know, e.g. `secureInput` when a password field blocks typing. |
 | `clipboard` | `text` | Answer to `clipboardGet`. |
 | `voice` | `id?`, `state`, `text?`, `final`, `message?` | Voice typing: `listening`, `stopped`, `unavailable` or `error`. The ID identifies the dictation that produced this reply, including late final text. |
-| `actionResult` | `id?`, `ok`, `message?` | Answer to an `action` with an `id`, or a failed action without one. |
+| `actionResult` | `id?`, `ok`, `message?` | Answer to an `action` with an `id`, a `moveWindow`, or a failed action without an ID. |
 | `settingsList` | `devices: [{id, name, model, updatedAt}]` | Answer to `settingsList`: other paired devices with saved settings, newest first. |
 | `settings` | `settings`, `updatedAt`, optional `id` | Answer to `settingsCopy`: that device's saved settings, with the request ID echoed if supplied. |
-| `bye` | `reason`, `reconnect?` | The Mac is closing the connection, with a message to show. `reconnect: true` means the Mac stopped or restarted its server and the phone may reconnect with its token on its own; otherwise (disconnected or removed on the Mac, protocol errors) it waits for the person to reconnect. |
+| `bye` | `reason`, `reconnect?` | Stop using this connection immediately, without waiting for the socket to close. `reconnect: true` means the Mac stopped or restarted its server and the phone may reconnect with its token on its own; otherwise (disconnected or removed on the Mac, protocol errors) it waits for the person to reconnect. |
 
 ### Save and dictation lifetimes
 
@@ -299,6 +324,10 @@ larger save or import, but still loads a larger deck saved earlier so it can
 be exported or trimmed.
 
 Page IDs must be unique, and button IDs must be unique within their page.
+A page can include an `appId` (Mac bundle ID) for Follow active app. The
+phone follows the first page with that link, preferring an exact match for
+Keynote over a link to the other Keynote version. It subscribes only while
+Deck is visible, unpinned and control is not paused.
 
 ## Screen mirroring
 
@@ -328,9 +357,12 @@ and disconnect invalidate them. A request never starts capture automatically.
 | `displayAccessRequest` | `id` | Request native approval when `features.displayRequests` is true. |
 | `displayAccessCancel` | `id` | Cancel this session's matching pending request. |
 | `displayStart` | `id`, `displayId`, `quality`, `sdp`, optional `patches` | Start a WebRTC offer with exactly one media section; SDP is limited to 64 KiB. `auto`, `battery`, and `sharp` use a receive-only video transceiver. `original` requires `features.displayOriginal` and uses only a data section. The display must have appeared in this session's latest list. |
-| `displayAlive` | `id` | Renew the active viewing lease every second while visible. The Mac ends it after four seconds without a renewal. |
+| `displayAlive` | `id` | Renew the active viewing lease every second while visible. After four seconds without a renewal it expires. A late renewal cannot restart it. |
 | `displayStop` | `id` | Stop only the matching viewer owned by this session. |
 | `displayFocus` | `id` | Move the pointer to the active display. Also requires Accessibility. Selecting a display does not move the pointer. |
+| `displayTap` | `id`, `x`, `y` | With `features.displayTap`, post a left click. Nearby taps within the Mac's double-click interval count as a double-click. |
+| `displayTouch` | `id`, `op`, `x`, `y` | With `features.displayTouch`, send `rightClick`, `scrollStart`, `dragStart`, `move`, `end` or `cancel`. `smartZoom` also requires `features.displayTransform`. |
+| `displayTransform` | `id`, `phase`, `x`, `y`, `scale`, `rotation` | With `features.displayTransform`, send `begin`, `change` or `end` for a two-finger transform. |
 
 | Mac message | Fields | Meaning |
 | --- | --- | --- |
@@ -339,8 +371,30 @@ and disconnect invalidate them. A request never starts capture automatically.
 | `displayRequest` | `id`, `state`, optional `message` | `pending`, `allowed`, `denied`, `expired`, `cancelled`, or `error`. IDs match the phone's access request. Approval enables listing, not automatic viewing. |
 | `displayState` | `id`, `state`, optional `sdp`, optional `message` | `connecting`, `answer` with SDP, `streaming`, `stopped`, or `error`. `streaming` means native capture was requested; the phone must wait for actual video playback before showing it as live. |
 
-The phone gathers local ICE candidates and sends its completed offer, then
-applies the answer. There are no external STUN/TURN servers or cloud relays.
+Display input requires Accessibility and the current viewing lease. `id` is
+the viewer's `displayStart` request, never a native display ID. Both axes are
+absolute fractions in `[0, 1)` from the top left of the Mac picture before
+phone zoom, pan and rotation. A scroll stays anchored at its start. `move`
+may skip intermediate positions; `end` includes the final position. `cancel`
+releases without moving. `move` and `end` without a matching start are ignored.
+The host cancels held input on capture replacement, stop, release, permission
+loss or six seconds without a contact update, even if heartbeats continue.
+
+`displayTransform` uses the **initial** midpoint as `x`, `y` throughout.
+`scale` is the positive distance ratio since the start (1 at rest) and
+`rotation` is cumulative degrees counterclockwise (0 at rest). Each sample
+includes both totals so intermediate changes may be dropped. The host emits
+trackpad events only for axes that moved. `end` applies the final sample and
+ends both axes. `displayTouch` with `op: "cancel"` interrupts both without
+applying a pending change. Changes and ends cannot start a transform or
+retarget another display. This is not a virtual touch digitizer.
+
+The phone sends its offer as soon as it sets the local description, while
+ICE gathering continues. The Mac uses ICE Lite and includes its candidates
+in the answer. The browser initiates connectivity checks, so the Mac learns
+the phone's address even when the offer has no candidates. No second offer
+or candidate messages are needed. There are no external STUN/TURN servers
+or cloud relays.
 The Mac binds available IPv4/IPv6 interfaces explicitly so ICE retains the
 correct local destination, including on VPN interfaces. A TCP-only reverse
 proxy does not provide a media path. WebRTC encrypts media automatically, but
@@ -362,8 +416,9 @@ Capture buffers and encoded-frame queues are bounded. Capture is scaled to
 the requested quality and negotiated H.264 level; bandwidth feedback adjusts
 bitrate and frame rate. The sender begins at an IDR, and drops before encoding
 or recovers at an IDR after an encoded queue discontinuity. The phone tears
-down its peer and clears the video on deactivation, hiding, or disconnect,
-including when Vue keeps the page cached. Resuming requires another View tap.
+down its peer and clears the video on deactivation, hiding, or disconnect.
+Pinning the preview lets the same viewer stay active on other CmdPalm tabs
+while the page is visible. After stopping, the phone requires another View tap.
 
 HD text (`original`) uses an ordered reliable data channel named
 `cmdpalm.original`, protected by DTLS. The host captures RGB pictures at up to
@@ -421,7 +476,11 @@ storage stays the source of truth; the Mac stores the object as it is.
   are preserved. The resulting setup is saved as this device's own with a new
   `updatedAt`. Selections exceeding keyboard or backup-size limits are rejected
   before any changes are applied.
-- Deck pages and buttons are shared by the Mac, rather than stored in each
-  device's settings. Only the device's Deck button size needs copying.
+- Deck pages, app links and buttons are shared by the Mac. Deck button size
+  and Follow active app can be copied; the selected page and pin stay local.
+- Quick Actions are a separate device preference: `showQuickActions` and
+  `quickActions`, an ordered list of up to five `{label, action}` entries.
+  Each tap sends an ordinary `action` (`keys`, `system`, `media`, `app`,
+  `shortcut` or `mouse`). Loading or copying a row never runs its actions.
 
 These messages are allowed while input is paused.

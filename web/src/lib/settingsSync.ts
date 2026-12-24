@@ -4,21 +4,21 @@ import { t } from './i18n'
 // primary store; the Mac's copy is applied only when it is newer.
 
 import { reactive, watch } from 'vue'
-import { ACTION_KINDS } from './actions'
+import { ACTION_KINDS, actionProblem } from './actions'
 import { notify, onMessage, send, state } from './connection'
 import { keyboards, LIMITS, migrateKeyboards, presets, sanitizeBoard, type CustomKeyboard } from './customKeyboards'
-import { actionProblem } from './deck'
 import { token } from './device'
 import type { Action, SavedSettings, ServerMessage, SettingsSource } from './protocol'
 import { defaultSettings, migrate, settings, type GestureMap, type GestureSlot, type Settings } from './settings'
+import { equalJson } from './value'
 
 /**
  * Never saved on the Mac or copied from another device: the name the Mac knows
  * this device by, whether to remember it (a choice made per device, e.g. for a
- * shared tablet), and where the person left off (tab and deck page). The
+ * shared tablet), and where the person left off (tab, deck page and its pin). The
  * active custom keyboard is left out for the same reason.
  */
-export const UNSYNCED = ['version', 'deviceName', 'rememberDevice', 'tab', 'deckPage'] as const
+export const UNSYNCED = ['version', 'deviceName', 'rememberDevice', 'tab', 'deckPage', 'deckPinned'] as const
 
 export type SyncedPrefs = Omit<Settings, (typeof UNSYNCED)[number]>
 export type SyncedSettings = {
@@ -34,17 +34,21 @@ export const COPY_CATEGORIES = [
     keys: ['sidewaysTrackpad', 'sidewaysTrackpadTurn', 'pointerSpeed', 'pointerAcceleration', 'tapToClick', 'twoFingerTapRightClick', 'longPress', 'tapAndDrag', 'dragLock', 'clickButtons', 'scrollSpeed', 'naturalScroll', 'momentum', 'scrollStrip', 'scrollStripSide', 'scrollStripWidth', 'scrollStripEdge', 'scrollHold', 'showTouches', 'trackpadHaptics', 'touchpadDebug'],
   },
   {
+    id: 'quickActions', label: 'Quick Actions', hint: 'Trackpad shortcuts and their order',
+    keys: ['showQuickActions', 'quickActions'],
+  },
+  {
     id: 'gestures', label: 'Gestures', hint: 'Pinch, rotate and finger gestures',
     keys: ['pinchToZoom', 'pinchStyle', 'rotateGesture', 'smartZoom', 'threeFingerDrag', 'threeFinger', 'fourFinger'],
   },
   {
     id: 'keyboard', label: 'Keyboard settings', hint: 'Keyboard mode, typing and key repeat',
-    keys: ['keyboard', 'functionRow', 'sidewaysKeyboard', 'sidewaysTurn', 'keyRepeat', 'textMode', 'liveTyping'],
+    keys: ['keyboard', 'functionRow', 'sidewaysKeyboard', 'sidewaysTurn', 'keyRepeat', 'textMode', 'liveTyping', 'simpleTyping'],
   },
-  { id: 'deck', label: 'Deck button size', hint: 'Button size on this device', keys: ['deckButtonSize'] },
+  { id: 'deck', label: 'Deck', hint: 'Button size and following the active app', keys: ['deckButtonSize', 'deckFollowApp'] },
   {
     id: 'display', label: 'Display', hint: 'Viewing controls, quality and preview space',
-    keys: ['displayControls', 'displayQuality', 'displaySplit', 'displayId'],
+    keys: ['displayControls', 'displayQuality', 'displaySplit', 'displayId', 'displayTapToClick', 'fullscreenTouch'],
   },
   {
     id: 'appearance', label: 'Appearance and feedback', hint: 'Theme, haptics and screen preferences',
@@ -89,11 +93,69 @@ function fnv1a(text: string): number {
   return hash >>> 0
 }
 
-// The built-in keyboards get fresh random ids until first edited, so ids alone
-// never count as a change.
-const signature = (payload: SyncedSettings) => fnv1a(JSON.stringify(payload.settings) + JSON.stringify(
-  payload.keyboards.map((board) => ({ ...board, id: undefined, keys: board.keys.map((key) => ({ ...key, id: undefined })) })),
-))
+const starterActions = defaultSettings().quickActions
+function signatureWithPrefs(payload: SyncedSettings, prefs: Partial<SyncedPrefs>) {
+  // The built-in keyboards get fresh random ids until first edited.
+  return fnv1a(JSON.stringify(prefs) + JSON.stringify(
+    payload.keyboards.map((board) => ({ ...board, id: undefined, keys: board.keys.map((key) => ({ ...key, id: undefined })) })),
+  ))
+}
+
+function signature(payload: SyncedSettings, legacy = false) {
+  // An upgrade alone must not look like a local edit and overwrite newer Mac settings.
+  const { fullscreenTouch, ...withActions } = payload.settings
+  const { showQuickActions, quickActions, ...previous } = withActions
+  const prefs: Partial<SyncedPrefs> = !showQuickActions && equalJson(quickActions, starterActions) ? previous : withActions
+  if (legacy) {
+    // 1.1.0 signed the same preferences before these options existed.
+    delete prefs.displayTapToClick
+    delete prefs.simpleTyping
+    delete prefs.deckFollowApp
+  }
+  return signatureWithPrefs(payload, fullscreenTouch ? prefs : { ...prefs, fullscreenTouch })
+}
+
+// The pre-merge fork and upstream used different preference sets. Only
+// disregard fields not present in the older client if they retain defaults.
+const FORK_ONLY = ['sidewaysTrackpad', 'sidewaysTrackpadTurn', 'trackpadHaptics', 'touchpadDebug'] as const
+const MAIN_ONLY = ['showQuickActions', 'quickActions', 'displayTapToClick', 'fullscreenTouch', 'simpleTyping', 'deckFollowApp'] as const
+const MAIN_12_ONLY = ['displayTapToClick', 'simpleTyping', 'deckFollowApp'] as const
+
+function matchesLegacy(payload: SyncedSettings, hash: number): boolean {
+  const defaults = defaultSettings()
+  const unchanged = (keys: readonly (keyof SyncedPrefs)[]) =>
+    keys.every((key) => equalJson(payload.settings[key], defaults[key]))
+  if (unchanged(MAIN_ONLY)) {
+    const previous: Partial<SyncedPrefs> = { ...payload.settings }
+    for (const key of MAIN_ONLY) delete previous[key]
+    // guo-main signed the entire preference set including fork-specific options.
+    if (signatureWithPrefs(payload, previous) === hash) return true
+  }
+  if (!unchanged(FORK_ONLY)) return false
+
+  const upstream: SyncedSettings = { ...payload, settings: { ...payload.settings } }
+  for (const key of FORK_ONLY) delete (upstream.settings as Partial<SyncedPrefs>)[key]
+  if (signature(upstream) === hash || (unchanged(MAIN_12_ONLY) && signature(upstream, true) === hash)) return true
+
+  // A sparse legacy settings store used the old upstream gesture defaults.
+  // Never substitute those defaults for an explicit local value.
+  let raw: unknown
+  try {
+    raw = JSON.parse(localStorage.getItem('cmdpalm.settings') ?? 'null')
+  } catch {
+    return false
+  }
+  const stored = isRecord(raw) ? raw : {}
+  if (!Object.hasOwn(stored, 'threeFingerDrag')) upstream.settings.threeFingerDrag = false
+  if (!Object.hasOwn(stored, 'fourFinger')) upstream.settings.fourFinger = {
+    ...upstream.settings.fourFinger,
+    up: { kind: 'system', name: 'launchpad' },
+    down: { kind: 'system', name: 'showDesktop' },
+    left: { kind: 'system', name: 'nextTab' },
+    right: { kind: 'system', name: 'previousTab' },
+  }
+  return signature(upstream) === hash || (unchanged(MAIN_12_ONLY) && signature(upstream, true) === hash)
+}
 
 interface Meta {
   /** When the person last changed a synced setting here, or 0 if never. */
@@ -114,7 +176,12 @@ let retryDelay = SAVE_DELAY_MS
 function loadMeta(): Meta {
   try {
     const stored = JSON.parse(localStorage.getItem(META_KEY) ?? 'null') as unknown
-    if (isRecord(stored) && isTime(stored.updatedAt) && typeof stored.hash === 'number') return { updatedAt: stored.updatedAt, hash: stored.hash }
+    if (isRecord(stored) && isTime(stored.updatedAt) && typeof stored.hash === 'number') {
+      const payload = buildPayload()
+      // Preserve the original edit time only for an exact legacy signature.
+      const upgraded = matchesLegacy(payload, stored.hash)
+      return { updatedAt: stored.updatedAt, hash: upgraded ? signature(payload) : stored.hash }
+    }
   } catch {
     // Unreadable: start over as if never customized.
   }

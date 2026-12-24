@@ -18,6 +18,7 @@ final class HostController {
     private(set) var pairingExpiry = Date.distantPast
     private(set) var connected: [ConnectedDevice] = []
     private(set) var trusted: [TrustedDevice] = []
+    private(set) var deckSummary = DeckSummary(pages: 0, buttons: 0)
     private(set) var approvals: [ApprovalRequest] = [] {
         didSet {
             if Self.shownKey(oldValue.first, displayApprovals.first) != Self.shownKey(approvals.first, displayApprovals.first) { refusedRemoteGrant = false }
@@ -77,7 +78,14 @@ final class HostController {
         let speech = SpeechService { session, update in
             reference.host?.voiceUpdate(session: session, update: update)
         }
-        bridge = HostBridge(apps: AppCatalog(), volume: volume, pasteboard: Pasteboard(), speech: speech, display: DisplayService(reference: reference)) { [weak self] event in
+        bridge = HostBridge(
+            apps: AppCatalog(),
+            volume: volume,
+            pasteboard: Pasteboard(),
+            speech: speech,
+            display: DisplayService(reference: reference),
+            windows: WindowManagement(reference: reference)
+        ) { [weak self] event in
             DispatchQueue.main.async {
                 MainActor.assumeIsolated { self?.handle(event) }
             }
@@ -98,6 +106,7 @@ final class HostController {
         observeSystem()
         volume.start()
         trusted = host.trustedDevices()
+        deckSummary = host.deckSummary()
     }
 
     var isRunning: Bool {
@@ -273,8 +282,6 @@ final class HostController {
 
     func deckJSON() -> String { host.deckJson() }
 
-    func deckSummary() -> DeckSummary { host.deckSummary() }
-
     func importDeck(_ json: String) async throws {
         let host = host!
         try await Task.detached { try host.setDeckJson(json: json) }.value
@@ -317,6 +324,8 @@ final class HostController {
         case .devicesChanged:
             trusted = host.trustedDevices()
             connected = host.connectedDevices()
+        case .deckChanged:
+            deckSummary = host.deckSummary()
         case .pairingChanged:
             refreshPairing()
         case let .approvalRequested(request):
@@ -456,10 +465,12 @@ final class HostController {
                 MainActor.assumeIsolated {
                     guard let self else { return }
                     let rescan = isMount || (launchedID != nil && !self.bridge.apps.contains(bundleID: launchedID!))
+                    if !isMount { self.sendActiveApp() }
                     self.appsDidChange(rescan: rescan)
                 }
             })
         }
+        sendActiveApp()
 
         // Host and computer names can change in System Settings → Sharing.
         observers.append(NotificationCenter.default.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
@@ -474,6 +485,11 @@ final class HostController {
             }
         }
         network.start(queue: DispatchQueue(label: "app.cmdpalm.network"))
+    }
+
+    private func sendActiveApp() {
+        let bundleID = NSWorkspace.shared.frontmostApplication?.bundleIdentifier
+        host.setActiveApp(id: bundleID == Bundle.main.bundleIdentifier ? nil : bundleID)
     }
 
     private func refreshNames() {
