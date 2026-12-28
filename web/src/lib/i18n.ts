@@ -668,7 +668,10 @@ export const traditional: Readonly<Record<string, string>> = {
   "Pinch or turn two fingers to zoom or rotate on the Mac. Swipe to scroll. Hold to right-click or drag.": "雙指捏合或旋轉即可在 Mac 上縮放或旋轉。滑動可捲動，長按可按右鍵或拖曳。",
   "Swipe to scroll. Hold to right-click or drag. Use two fingers to pan and zoom.": "滑動可捲動，長按可按右鍵或拖曳，雙指可平移與縮放。",
   "Tap the picture to click on the Mac.": "點一下畫面即可在 Mac 上按一下。",
-  "Tap View only below to turn Mac control back on.": "點一下下方的「僅觀看」，即可重新控制 Mac。"
+  "Tap View only below to turn Mac control back on.": "點一下下方的「僅觀看」，即可重新控制 Mac。",
+  "The Mac can’t open the settings it already has for this device, so it didn’t replace them.": "Mac 無法開啟此裝置已有的設定，因此未覆寫設定。",
+  "The Mac can’t open those settings right now.": "Mac 目前無法開啟這些設定。",
+  "Those settings are no longer on this Mac.": "此 Mac 已不再保留這些設定。"
 }
 export function t(key: string, params: Record<string, string | number> = {}): string {
   const message = language.value === 'zh-Hant-TW' && Object.hasOwn(traditional, key) ? traditional[key]! : key

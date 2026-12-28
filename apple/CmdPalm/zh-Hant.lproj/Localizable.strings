@@ -277,3 +277,15 @@
 "Language" = "語言";
 "Follow System" = "跟隨系統";
 "Quit and reopen CmdPalm to apply language changes. Connected devices will briefly disconnect." = "請結束並重新開啟 CmdPalm 以套用語言變更。已連線的裝置會短暫中斷連線。";
+
+/* Device data recovery */
+"Device access changes couldn’t be saved" = "無法儲存裝置存取權變更";
+"Some phone settings can’t be opened" = "無法開啟部分手機設定";
+"Some old device files couldn’t be cleaned up" = "無法清除部分舊裝置檔案";
+"Access is blocked for now, but it could come back when CmdPalm reopens. Keep CmdPalm open and make sure this Mac has free disk space. CmdPalm keeps trying to save the change." = "目前已封鎖存取，但重新開啟 CmdPalm 時可能恢復。請保持 CmdPalm 執行並確認 Mac 有足夠的磁碟空間，CmdPalm 會持續嘗試儲存變更。";
+"CmdPalm can’t open settings it keeps for your devices in its folder in Library → Application Support. It won’t replace them, so changes made on those devices aren’t backed up here for now. Files of removed devices may also still be there. Fix the permissions of the folder and its files, and CmdPalm carries on by itself." = "CmdPalm 無法開啟「資源庫 → Application Support」資料夾中保留的裝置設定。它不會覆寫這些資料，因此裝置上的變更暫時無法備份至此。已移除裝置的檔案也可能仍存在。修正資料夾及檔案權限後，CmdPalm 會自動繼續處理。";
+"CmdPalm can’t fully read or change its folder in Library → Application Support, so files kept for removed devices may still be there. Those devices can’t reconnect. Fix the folder’s permissions and CmdPalm finishes on its own, even after you reopen it." = "CmdPalm 無法完整讀取或修改「資源庫 → Application Support」的資料夾，因此已移除裝置的檔案可能仍存在。這些裝置無法重新連線。修正資料夾權限後，即使重新開啟 CmdPalm，也會自動完成清除。";
+"No devices are paired, but this Mac still keeps data from earlier ones, such as their phone settings. Pair a device again to restore its settings, or remove everything." = "尚無已配對的裝置，但此 Mac 仍保留先前裝置的資料（例如手機設定）。重新配對即可還原設定，或選擇移除所有資料。";
+"Remove all device data?" = "要移除所有裝置資料嗎？";
+"Phone settings and pairing records kept on this Mac are deleted, and any connected devices are disconnected. Earlier devices must pair again and start with no saved settings here." = "此 Mac 保留的手機設定及配對紀錄都將刪除，所有已連線裝置都會中斷連線。先前的裝置必須重新配對，且無法使用此處儲存的設定。";
+"CmdPalm couldn’t read its list of paired devices, so they can’t connect. Quit and reopen CmdPalm. If a device asks to pair again, its phone settings come back once it’s paired." = "CmdPalm 無法讀取已配對裝置清單，因此裝置無法連線。請結束並重新開啟 CmdPalm。如果裝置要求重新配對，配對後會還原手機設定。";

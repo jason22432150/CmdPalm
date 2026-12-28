@@ -2,9 +2,7 @@ name: Publish CmdPalm Traditional Chinese preview
 
 # Publish only the immutable, already-tested fork artifact requested for this release.
 on:
-  push:
-    branches: [guo-main]
-    paths: ['.github/workflows/publish-zh-1.yml']
+  # Historical, immutable preview: run only on explicit dispatch, never branch merges.
   workflow_dispatch:
 
 permissions:
@@ -62,7 +60,7 @@ jobs:
 
           [CI 驗證紀錄](https://github.com/jason22432150/CmdPalm/actions/runs/46795635947)
           NOTES
-          printf '\nDMG SHA-256: `%s`\n' "$CHECKSUM" >> "$RUNNER_TEMP/notes.md"
+          printf '\nDMG SHA-256: \x60%s\x60\n' "$CHECKSUM" >> "$RUNNER_TEMP/notes.md"
           if gh release view "$TAG" --json isDraft >/dev/null 2>&1; then
             echo "::error::Release already exists; refusing to replace it."
             exit 1
