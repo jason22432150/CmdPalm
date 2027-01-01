@@ -23,12 +23,12 @@ struct AboutPane: View {
                     .textSelection(.enabled)
                     .padding(.top, 2)
                     .contextMenu {
-                        Button("Copy Version") {
+                        Button(L10n.text("Copy Version")) {
                             NSPasteboard.general.clearContents()
                             NSPasteboard.general.setString("CmdPalm \(versionText)", forType: .string)
                         }
                     }
-                Text("Your phone as a trackpad, keyboard, button deck and screen mirror for your Mac.")
+                Text(L10n.text("Your phone as a trackpad, keyboard, button deck and screen mirror for your Mac."))
                     .font(.title3)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
@@ -42,13 +42,13 @@ struct AboutPane: View {
                     .frame(maxWidth: 440)
                     .padding(.top, 32)
 
-                Text("© 2026 CmdPalm. Free and open source under the GNU AGPL v3.")
+                Text(L10n.text("© 2026 CmdPalm. Free and open source under the GNU AGPL v3."))
                     .font(.caption)
                     .foregroundStyle(.tertiary)
                     .multilineTextAlignment(.center)
                     .padding(.top, 24)
                 if let licenses = Bundle.main.url(forResource: "ThirdPartyNotices", withExtension: "txt") {
-                    Button("Licenses and third-party notices") { openURL(licenses) }
+                    Button(L10n.text("Licenses and third-party notices")) { openURL(licenses) }
                         .buttonStyle(.link)
                         .font(.caption)
                         .padding(.top, 6)
@@ -62,25 +62,25 @@ struct AboutPane: View {
     }
 
     private var versionText: String {
-        "Version \(SystemInfo.appVersion) (\(SystemInfo.buildNumber)) · Core \(coreVersion())"
+        L10n.text("Version %@ (%@) · Core %@", String(describing: SystemInfo.appVersion), String(describing: SystemInfo.buildNumber), String(describing: coreVersion()))
     }
 
     private var links: some View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 8) {
-                linkButton("Website", symbol: "globe", url: Self.website)
-                linkButton("Release Notes", symbol: "sparkles", url: Self.repository.appending(path: "releases"))
-                linkButton("Source Code", symbol: "chevron.left.forwardslash.chevron.right", url: Self.repository)
-                linkButton("Report a Problem", symbol: "exclamationmark.bubble", url: Self.repository.appending(path: "issues/new/choose"))
+                linkButton(L10n.text("Website"), symbol: "globe", url: Self.website)
+                linkButton(L10n.text("Release Notes"), symbol: "sparkles", url: Self.repository.appending(path: "releases"))
+                linkButton(L10n.text("Source Code"), symbol: "chevron.left.forwardslash.chevron.right", url: Self.repository)
+                linkButton(L10n.text("Report a Problem"), symbol: "exclamationmark.bubble", url: Self.repository.appending(path: "issues/new/choose"))
             }
             VStack(spacing: 8) {
                 HStack(spacing: 8) {
-                    linkButton("Website", symbol: "globe", url: Self.website)
-                    linkButton("Release Notes", symbol: "sparkles", url: Self.repository.appending(path: "releases"))
+                    linkButton(L10n.text("Website"), symbol: "globe", url: Self.website)
+                    linkButton(L10n.text("Release Notes"), symbol: "sparkles", url: Self.repository.appending(path: "releases"))
                 }
                 HStack(spacing: 8) {
-                    linkButton("Source Code", symbol: "chevron.left.forwardslash.chevron.right", url: Self.repository)
-                    linkButton("Report a Problem", symbol: "exclamationmark.bubble", url: Self.repository.appending(path: "issues/new/choose"))
+                    linkButton(L10n.text("Source Code"), symbol: "chevron.left.forwardslash.chevron.right", url: Self.repository)
+                    linkButton(L10n.text("Report a Problem"), symbol: "exclamationmark.bubble", url: Self.repository.appending(path: "issues/new/choose"))
                 }
             }
         }
@@ -102,9 +102,9 @@ struct AboutPane: View {
         HStack(alignment: .top, spacing: 12) {
             SymbolBadge(symbol: "lock.fill", color: .blue, size: 28)
             VStack(alignment: .leading, spacing: 4) {
-                Text("Private by design")
+                Text(L10n.text("Private by design"))
                     .font(.headline)
-                Text("CmdPalm works entirely on your local network. There are no accounts, analytics or cloud services. Only update checks go online, to GitHub.")
+                Text(L10n.text("CmdPalm works entirely on your local network. There are no accounts, analytics or cloud services. Only update checks go online, to GitHub."))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }

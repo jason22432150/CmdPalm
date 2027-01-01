@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { t } from '@/lib/i18n'
+import { translateServerMessage } from '@/lib/i18nServer'
 import { ArrowDown, ArrowUp, ChevronRight, Plus, Trash2 } from '@lucide/vue'
 import { computed, ref } from 'vue'
 import { ACTION_KINDS, actionProblem, actionSymbol, defaultAction, describe } from '@/lib/actions'
@@ -52,7 +54,7 @@ function move(index: number, by: number) {
 
 <template>
   <div v-for="(item, index) in settings.quickActions" :key="index" class="flex items-center border-t border-line">
-    <button type="button" class="flex min-h-13 min-w-0 flex-1 items-center gap-2 py-2 text-left" :aria-label="`Edit ${name(item)}`" @click="edit(index)">
+    <button type="button" class="flex min-h-13 min-w-0 flex-1 items-center gap-2 py-2 text-left" :aria-label="t('editor.Edit {name}', { name: name(item) })" @click="edit(index)">
       <component :is="symbol(actionSymbol(item.action))" :size="17" class="shrink-0 text-accent" />
       <span class="min-w-0 flex-1">
         <span class="block truncate text-[14px] font-medium">{{ name(item) }}</span>
@@ -60,23 +62,23 @@ function move(index: number, by: number) {
       </span>
       <ChevronRight :size="15" class="shrink-0 text-muted" />
     </button>
-    <button type="button" class="move" :disabled="!index" :aria-label="`Move ${name(item)} up`" @click="move(index, -1)"><ArrowUp :size="16" /></button>
-    <button type="button" class="move" :disabled="index === settings.quickActions.length - 1" :aria-label="`Move ${name(item)} down`" @click="move(index, 1)"><ArrowDown :size="16" /></button>
+    <button type="button" class="move" :disabled="!index" :aria-label="t('editor.Move {name} up', { name: name(item) })" @click="move(index, -1)"><ArrowUp :size="16" /></button>
+    <button type="button" class="move" :disabled="index === settings.quickActions.length - 1" :aria-label="t('editor.Move {name} down', { name: name(item) })" @click="move(index, 1)"><ArrowDown :size="16" /></button>
   </div>
   <button
     v-if="settings.quickActions.length < QUICK_LIMITS.count"
     type="button"
     class="flex h-12 w-full items-center gap-2 border-t border-line text-[14px] font-medium text-accent"
     @click="edit(settings.quickActions.length)"
-  ><Plus :size="17" />Add quick action</button>
+  ><Plus :size="17" />{{ t('editor.Add quick action') }}</button>
 
-  <Sheet v-if="editor" :title="editor.original ? 'Edit action' : 'New action'" full @close="editor = undefined">
+  <Sheet v-if="editor" :title="editor.original ? t('editor.Edit action') : t('editor.New action')" full @close="editor = undefined">
     <template #actions>
-      <button v-if="editor.original && settings.quickActions.length > 1 && !changed" type="button" class="grid size-11 place-items-center text-bad" aria-label="Remove quick action" title="Remove quick action" @click="remove"><Trash2 :size="17" /></button>
-      <button type="button" class="h-11 rounded-full bg-accent px-4 text-[14px] font-semibold text-accent-text disabled:opacity-40" :disabled="!!problem" @click="save">Save</button>
+      <button v-if="editor.original && settings.quickActions.length > 1 && !changed" type="button" class="grid size-11 place-items-center text-bad" :aria-label="t('editor.Remove quick action')" :title="t('editor.Remove quick action')" @click="remove"><Trash2 :size="17" /></button>
+      <button type="button" class="h-11 rounded-full bg-accent px-4 text-[14px] font-semibold text-accent-text disabled:opacity-40" :disabled="!!problem" @click="save">{{ t('editor.Save') }}</button>
     </template>
     <label class="mb-4 block text-[13px] text-muted">
-      Label (optional)
+      {{ t('editor.Label (optional)') }}
       <input
         v-model="editor.draft.label"
         :maxlength="QUICK_LIMITS.label"
@@ -85,7 +87,7 @@ function move(index: number, by: number) {
         autocomplete="off"
       />
     </label>
-    <p v-if="problem" role="alert" class="mb-2 text-[13px] text-bad">{{ problem }}</p>
+    <p v-if="problem" role="alert" class="mb-2 text-[13px] text-bad">{{ translateServerMessage(problem) }}</p>
     <ActionEditor v-model="editor.draft.action" :exclude="excluded" />
   </Sheet>
 </template>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/lib/i18n'
 import { GripVertical, Pencil } from '@lucide/vue'
 import { computed, nextTick, onActivated, onBeforeUnmount, onDeactivated, ref, watch } from 'vue'
 import { haptic } from '@/lib/haptics'
@@ -153,7 +154,7 @@ onBeforeUnmount(() => finish(false))
       role="tab"
       :data-group-id="item.id"
       :aria-selected="item.id === active"
-      :title="editing ? 'Drag to reorder. Alt + Left or Right also moves this tab.' : undefined"
+      :title="editing ? t('editor.Drag to reorder. Alt + Left or Right also moves this tab.') : undefined"
       class="flex h-8 shrink-0 items-center gap-1 rounded-full px-3.5 text-[13px] font-medium whitespace-nowrap transition-colors"
       :class="[
         item.id === active ? 'bg-text text-bg' : 'text-muted',
@@ -166,7 +167,7 @@ onBeforeUnmount(() => finish(false))
       @contextmenu="editing && $event.preventDefault()"
     >
       <GripVertical v-if="editing && items.length > 1" :size="12" class="-ml-1 opacity-60" />
-      {{ item.name || 'Untitled' }}
+      {{ item.name || t('editor.Untitled') }}
       <Pencil v-if="editing && item.id === active" :size="11" />
     </button>
     <slot />

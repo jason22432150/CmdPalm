@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/lib/i18n'
 import { LoaderCircle } from '@lucide/vue'
 import { ref, shallowReactive } from 'vue'
 import { actionSymbol, describe } from '@/lib/actions'
@@ -33,10 +34,13 @@ async function run(action: Action) {
     notify(message, 'error')
   }
 }
+function shortLabel(action: Action) {
+  return describe(action, labels.value, appNames.value, 'short')
+}
 </script>
 
 <template>
-  <div ref="row" class="quick-actions flex shrink-0 gap-1.5" role="group" aria-label="Quick Actions">
+  <div ref="row" class="quick-actions flex shrink-0 gap-1.5" role="group" :aria-label="t('editor.Quick Actions')">
     <button
       v-for="({ label, action }, index) in settings.quickActions"
       :key="index"
@@ -50,7 +54,7 @@ async function run(action: Action) {
       <LoaderCircle v-if="pending.has(action)" :size="17" class="shrink-0 animate-spin text-accent" />
       <AppIcon v-else-if="action.kind === 'app'" :id="action.id" :size="20" />
       <component :is="symbol(actionSymbol(action))" v-else :size="17" class="shrink-0 text-accent" />
-      <span class="max-w-full truncate">{{ label || describe(action, labels, appNames, 'short') }}</span>
+      <span class="max-w-full truncate">{{ label || shortLabel(action) }}</span>
     </button>
   </div>
 </template>

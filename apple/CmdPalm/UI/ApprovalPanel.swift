@@ -95,7 +95,7 @@ private struct ApprovalPrompt: View {
                         .resizable()
                         .frame(width: 40, height: 40)
                     VStack(alignment: .leading, spacing: 3) {
-                        Text("Allow “\(request.deviceName)” to control this Mac?")
+                        Text(L10n.text("Allow “%@” to control this Mac?", String(describing: request.deviceName)))
                             .font(.headline)
                             .fixedSize(horizontal: false, vertical: true)
                         Text(detail(request))
@@ -107,14 +107,14 @@ private struct ApprovalPrompt: View {
                 if host.refusedRemoteGrant { GrantRefusedCaption() }
                 HStack {
                     if waiting > 0 {
-                        Text("\(waiting) more waiting")
+                        Text(L10n.text("%@ more waiting", String(describing: waiting)))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
                     Spacer()
-                    Button("Don’t Allow") { host.respond(to: request, allow: false) }
+                    Button(L10n.text("Don’t Allow")) { host.respond(to: request, allow: false) }
                         .keyboardShortcut(.cancelAction)
-                    Button("Allow") { host.respond(to: request, allow: true) }
+                    Button(L10n.text("Allow")) { host.respond(to: request, allow: true) }
                         .buttonStyle(.borderedProminent)
                 }
             }
@@ -128,7 +128,7 @@ private struct ApprovalPrompt: View {
     }
 
     private func detail(_ request: ApprovalRequest) -> String {
-        let model = request.model.isEmpty ? "A device" : request.model
-        return "\(model) at \(request.address) wants to connect. Only allow devices you recognize."
+        let model = request.model.isEmpty ? L10n.text("A device") : L10n.deviceModel(request.model)
+        return L10n.text("%@ at %@ wants to connect. Only allow devices you recognize.", String(describing: model), String(describing: request.address))
     }
 }

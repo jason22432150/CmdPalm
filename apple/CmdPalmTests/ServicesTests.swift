@@ -273,9 +273,9 @@ import Testing
     }
 
     @Test func labelsIncludeTheHostWhenKnown() {
-        #expect(Preferences.LinkAddress.hostName.label(hostName: "Studio.local", addresses: []) == "Mac Name (Studio.local)")
-        #expect(Preferences.LinkAddress.ipAddress.label(hostName: "Studio.local", addresses: ["192.168.1.5"]) == "IP Address (192.168.1.5)")
-        #expect(Preferences.LinkAddress.ipAddress.label(hostName: "Studio.local", addresses: []) == "IP Address")
+        #expect(Preferences.LinkAddress.hostName.label(hostName: "Studio.local", addresses: [], language: .english) == "Mac Name (Studio.local)")
+        #expect(Preferences.LinkAddress.ipAddress.label(hostName: "Studio.local", addresses: ["192.168.1.5"], language: .english) == "IP Address (192.168.1.5)")
+        #expect(Preferences.LinkAddress.ipAddress.label(hostName: "Studio.local", addresses: [], language: .english) == "IP Address")
     }
 
     @Test func defaultsToTheMacName() throws {
@@ -321,16 +321,16 @@ import Testing
     }
 }
 
-@Suite struct DeviceTextTests {
+@Suite @MainActor struct DeviceTextTests {
     @Test func showsTheTimeTodayAndTheDateBefore() throws {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = try #require(TimeZone(identifier: "UTC"))
         let now = Date(timeIntervalSince1970: 1_767_268_800)
         let earlier = now.addingTimeInterval(-60)
         let lastWeek = now.addingTimeInterval(-7 * 86_400)
-        #expect(DeviceText.connectedSince(earlier, now: now, calendar: calendar).hasPrefix("Since "))
-        #expect(DeviceText.connectedSince(earlier, now: now, calendar: calendar) == "Since \(earlier.formatted(date: .omitted, time: .shortened))")
-        #expect(DeviceText.connectedSince(lastWeek, now: now, calendar: calendar) == "Since \(lastWeek.formatted(.dateTime.month(.abbreviated).day()))")
+        #expect(DeviceText.connectedSince(earlier, now: now, calendar: calendar, language: .english).hasPrefix("Since "))
+        #expect(DeviceText.connectedSince(earlier, now: now, calendar: calendar, language: .english) == "Since \(earlier.formatted(Date.FormatStyle(date: .omitted, time: .shortened, locale: InterfaceLanguage.english.locale)))")
+        #expect(DeviceText.connectedSince(lastWeek, now: now, calendar: calendar, language: .english) == "Since \(lastWeek.formatted(.dateTime.month(.abbreviated).day().locale(InterfaceLanguage.english.locale)))")
     }
 }
 
@@ -454,7 +454,7 @@ import Testing
 
 @MainActor @Suite struct StatusMenuTests {
     private func menu(paused: Bool? = false, updates: Bool = true, pause: @escaping () -> Void = {}) -> NSMenu {
-        StatusMenu.makeMenu(status: "Ready to connect", paused: paused, updatesEnabled: updates, pause: pause, settings: {}, updates: {}, quit: {})
+        StatusMenu.makeMenu(status: "Ready to connect", paused: paused, updatesEnabled: updates, pause: pause, settings: {}, updates: {}, quit: {}, language: .english)
     }
 
     @Test func listsTheQuickActionsInOrder() {

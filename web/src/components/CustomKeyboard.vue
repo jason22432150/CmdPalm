@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { t } from '@/lib/i18n'
+import { displayBoardName, displayBoardKeyLabel } from '@/lib/customKeyboards'
 import { Mouse, Plus } from '@lucide/vue'
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { MEDIA } from '@/lib/actions'
@@ -47,14 +49,14 @@ const place = (rect: Pick<CustomKey, 'x' | 'y' | 'w' | 'h'>) => ({
 
 function face(key: CustomKey): { text: string; icon?: unknown; caption?: string } {
   const action = key.action
-  const custom = key.label?.trim()
+  const custom = displayBoardKeyLabel(props.board, key)?.trim()
   if (action.kind === 'media') {
-    return { text: custom ?? '', icon: symbol(MEDIA[action.key].symbol), caption: custom ? undefined : MEDIA[action.key].label }
+    return { text: custom ?? '', icon: symbol(MEDIA[action.key].symbol), caption: custom ? undefined : t(MEDIA[action.key].label) }
   }
   if (action.kind === 'mouse') return { text: custom || actionLabel(action, labels.value), icon: Mouse }
   if (action.kind === 'mod') {
     const mod = ALL_MODS.find((m) => m.mod === action.mod)
-    return { text: custom || (mod?.symbol ?? '?'), caption: custom ? undefined : mod?.name.toLowerCase() }
+    return { text: custom || (mod?.symbol ?? '?'), caption: custom ? undefined : mod ? t(mod.name) : undefined }
   }
   if (custom) return { text: custom, caption: actionLabel(action, labels.value) }
   const text = actionLabel(action, labels.value)
@@ -232,7 +234,7 @@ function removeKey() {
     class="board grid h-full w-full touch-none select-none"
     :style="{ ...vars, gridTemplateColumns: `repeat(${board.cols}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${board.rows}, minmax(0, 1fr))` }"
     role="group"
-    :aria-label="board.name"
+    :aria-label="displayBoardName(board)"
     @click="onBoardClick"
   >
     <button
@@ -241,7 +243,7 @@ function removeKey() {
       type="button"
       class="grid place-items-center rounded-xl border border-dashed border-line-strong text-faint active:bg-surface-2"
       :style="place({ ...c, w: 1, h: 1 })"
-      aria-label="Add key here"
+      :aria-label="t('editor.Add key here')"
       @click="addAt(c.x, c.y)"
     >
       <Plus :size="20" />
@@ -260,7 +262,7 @@ function removeKey() {
         drag?.moved && drag.key.id === key.id && 'opacity-25',
       ]"
       :style="place(key)"
-      :aria-label="key.label || actionName(key.action) || actionLabel(key.action, labels)"
+      :aria-label="displayBoardKeyLabel(board, key) || actionName(key.action) || actionLabel(key.action, labels)"
       @pointerdown="editing && onEditDown(key, $event)"
       @pointermove="editing && onEditMove($event)"
       @pointerup="onEditUp($event)"
@@ -282,7 +284,7 @@ function removeKey() {
     />
 
     <p v-if="!editing && board.keys.length === 0" class="col-span-full row-span-full self-center text-center text-[15px] text-muted">
-      No keys yet. Tap Edit to add some.
+      {{ t('editor.No keys yet. Tap Edit to add some.') }}
     </p>
     <HapticSwitch />
   </label>

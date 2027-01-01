@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { hasTranslation, t } from '@/lib/i18n'
+import { displayBoardName } from '@/lib/customKeyboards'
 import { ArrowLeft, ChevronRight, LoaderCircle, MonitorSmartphone, Smartphone, Tablet } from '@lucide/vue'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { keyboards } from '@/lib/customKeyboards'
@@ -50,80 +52,80 @@ function selectAll() {
 </script>
 
 <template>
-  <Sheet title="Copy from device" @close="emit('close')">
+  <Sheet :title="t('editor.Copy from device')" @close="emit('close')">
     <template v-if="chosen">
-      <button type="button" class="mb-3 flex min-h-10 items-center gap-1.5 text-[14px] font-medium text-muted" @click="back"><ArrowLeft :size="16" /> Devices</button>
-      <p class="text-[16px] font-semibold break-words">Choose what to copy from {{ chosen.name }}</p>
-      <p class="mt-1.5 text-[14px] leading-snug text-muted">Only your selection changes here. Everything else in your setup stays as it is.</p>
+      <button type="button" class="mb-3 flex min-h-10 items-center gap-1.5 text-[14px] font-medium text-muted" @click="back"><ArrowLeft :size="16" /> {{ t('editor.Devices') }}</button>
+      <p class="text-[16px] font-semibold break-words">{{ t('editor.Choose what to copy from {name}', { name: chosen.name }) }}</p>
+      <p class="mt-1.5 text-[14px] leading-snug text-muted">{{ t('editor.Only your selection changes here. Everything else in your setup stays as it is.') }}</p>
 
       <div v-if="copier.copying" class="flex items-center justify-center gap-3 py-10 text-muted" aria-live="polite">
-        <LoaderCircle :size="20" class="animate-spin" /> Reading saved setup…
+        <LoaderCircle :size="20" class="animate-spin" /> {{ t('editor.Reading saved setup…') }}
       </div>
       <div v-else-if="!preview" class="py-6 text-center">
-        <p class="text-[14px] text-muted">Couldn’t read this device’s setup. Check the connection and try again.</p>
-        <button type="button" class="action mt-4 w-full" @click="choose(chosen)">Try again</button>
+        <p class="text-[14px] text-muted">{{ t('editor.Couldn’t read this device’s setup. Check the connection and try again.') }}</p>
+        <button type="button" class="action mt-4 w-full" @click="choose(chosen)">{{ t('editor.Try again') }}</button>
       </div>
       <template v-else>
         <div class="mt-3 flex min-h-10 items-center justify-between">
-          <span class="text-[13px] text-muted">{{ selectedCount ? `${selectedCount} selected` : 'Select the items you need' }}</span>
+          <span class="text-[13px] text-muted">{{ selectedCount ? t('editor.{count} selected', { count: selectedCount }) : t('editor.Select the items you need') }}</span>
           <button v-if="available.length || preview.keyboards.length" type="button" class="px-2 py-2 text-[13px] font-medium text-accent" @click="selectAll">
-            {{ selectedCount === available.length + preview.keyboards.length ? 'Deselect all' : 'Select all' }}
+            {{ selectedCount === available.length + preview.keyboards.length ? t('editor.Deselect all') : t('editor.Select all') }}
           </button>
         </div>
         <div v-if="available.length" class="rounded-2xl bg-surface-2 px-4">
           <label v-for="category in available" :key="category.id" class="choice border-t border-line first:border-t-0">
             <span class="min-w-0 flex-1">
-              <span class="block text-[15px] font-medium">{{ category.label }}</span>
-              <span class="block text-[13px] leading-snug text-muted">{{ category.hint }}</span>
+              <span class="block text-[15px] font-medium">{{ t(category.label) }}</span>
+              <span class="block text-[13px] leading-snug text-muted">{{ t(category.hint) }}</span>
             </span>
-            <input v-model="categories" type="checkbox" :value="category.id" :aria-label="category.label" />
+            <input v-model="categories" type="checkbox" :value="category.id" :aria-label="t(category.label)" />
           </label>
         </div>
 
         <template v-if="preview.keyboards.length">
-          <p class="mt-5 text-[15px] font-semibold">Custom keyboards</p>
-          <p class="mt-1 mb-3 text-[13px] leading-snug text-muted">New keyboards are added. Previously copied keyboards are updated in place; other keyboards stay here.</p>
+          <p class="mt-5 text-[15px] font-semibold">{{ t('editor.Custom keyboards') }}</p>
+          <p class="mt-1 mb-3 text-[13px] leading-snug text-muted">{{ t('editor.New keyboards are added. Previously copied keyboards are updated in place; other keyboards stay here.') }}</p>
           <div class="rounded-2xl bg-surface-2 px-4">
             <label v-for="board in preview.keyboards" :key="board.id" class="choice border-t border-line first:border-t-0">
               <span class="min-w-0 flex-1">
-                <span class="block text-[15px] font-medium break-words">{{ board.name }}</span>
-                <span class="block text-[13px] text-muted">{{ keyboards.boards.some((b) => b.id === board.id) ? 'Update existing' : 'Add keyboard' }} · {{ board.cols }} × {{ board.rows }} · {{ board.keys.length }} {{ board.keys.length === 1 ? 'key' : 'keys' }}</span>
+                <span class="block text-[15px] font-medium break-words">{{ displayBoardName(board) }}</span>
+                <span class="block text-[13px] text-muted">{{ keyboards.boards.some((b) => b.id === board.id) ? t('editor.Update existing') : t('editor.Add keyboard') }} · {{ board.cols }} × {{ board.rows }} · {{ board.keys.length === 1 ? t('editor.{count} key', { count: board.keys.length }) : t('editor.{count} keys', { count: board.keys.length }) }}</span>
               </span>
-              <input v-model="boards" type="checkbox" :value="board.id" :aria-label="`Copy ${board.name}`" />
+              <input v-model="boards" type="checkbox" :value="board.id" :aria-label="t('editor.Copy {name}', { name: displayBoardName(board) })" />
             </label>
           </div>
         </template>
-        <p class="mt-4 text-[13px] leading-snug text-muted">Deck pages and buttons are already shared by all devices paired with this Mac. They don’t need to be copied.</p>
-        <p v-if="!available.length && !preview.keyboards.length" class="py-4 text-[14px] text-muted">No saved options to copy from this device.</p>
+        <p class="mt-4 text-[13px] leading-snug text-muted">{{ t('editor.Deck pages and buttons are already shared by all devices paired with this Mac. They don’t need to be copied.') }}</p>
+        <p v-if="!available.length && !preview.keyboards.length" class="py-4 text-[14px] text-muted">{{ t('editor.No saved options to copy from this device.') }}</p>
         <div class="sticky -bottom-5 -mx-5 mt-4 bg-surface px-5 pt-2 pb-5">
-          <button type="button" class="action w-full bg-accent! text-accent-text!" :disabled="!selectedCount" @click="copySelected">Copy selected</button>
+          <button type="button" class="action w-full bg-accent! text-accent-text!" :disabled="!selectedCount" @click="copySelected">{{ t('editor.Copy selected') }}</button>
         </div>
       </template>
     </template>
 
     <div v-else-if="copier.loading" class="flex flex-col items-center gap-3 py-10 text-muted" aria-live="polite">
       <LoaderCircle :size="24" class="animate-spin" />
-      <span class="text-[14px]">Looking for devices…</span>
+      <span class="text-[14px]">{{ t('editor.Looking for devices…') }}</span>
     </div>
     <div v-else-if="copier.failed" class="py-8 text-center">
-      <p class="text-[15px] font-medium">Couldn’t get the list from the Mac.</p>
-      <p class="mt-1 text-[14px] text-muted">Check the connection, then try again.</p>
-      <button type="button" class="action mt-4 w-full" @click="listDevices">Try again</button>
+      <p class="text-[15px] font-medium">{{ t('editor.Couldn’t get the list from the Mac.') }}</p>
+      <p class="mt-1 text-[14px] text-muted">{{ t('editor.Check the connection, then try again.') }}</p>
+      <button type="button" class="action mt-4 w-full" @click="listDevices">{{ t('editor.Try again') }}</button>
     </div>
     <div v-else-if="!copier.devices?.length" class="py-8 text-center">
       <MonitorSmartphone :size="30" class="mx-auto text-faint" />
-      <p class="mt-3 text-[15px] font-medium">No other devices to copy from</p>
-      <p class="mx-auto mt-1 max-w-xs text-[14px] leading-snug text-muted">Settings from your other phones and tablets appear here once they’ve connected to this Mac and changed a setting.</p>
+      <p class="mt-3 text-[15px] font-medium">{{ t('editor.No other devices to copy from') }}</p>
+      <p class="mx-auto mt-1 max-w-xs text-[14px] leading-snug text-muted">{{ t('editor.Settings from your other phones and tablets appear here once they’ve connected to this Mac and changed a setting.') }}</p>
     </div>
     <template v-else>
-      <p class="pb-3 text-[14px] leading-snug text-muted">Choose a paired device, then select which settings or custom keyboards to copy.</p>
+      <p class="pb-3 text-[14px] leading-snug text-muted">{{ t('editor.Choose a paired device, then select which settings or custom keyboards to copy.') }}</p>
       <ul class="rounded-2xl bg-surface-2 px-4">
         <li v-for="device in copier.devices" :key="device.id" class="border-t border-line first:border-t-0">
           <button type="button" class="flex min-h-14 w-full items-center gap-3 py-2 text-left" @click="choose(device)">
             <component :is="icon(device.model)" :size="20" class="shrink-0 text-muted" />
             <span class="min-w-0 flex-1">
               <span class="block truncate text-[15px] font-medium">{{ device.name }}</span>
-              <span class="block truncate text-[13px] text-muted">{{ device.model }} · Updated {{ ago(device.updatedAt) }}</span>
+              <span class="block truncate text-[13px] text-muted">{{ hasTranslation('editor.device.' + device.model) ? t('editor.device.' + device.model) : device.model }} {{ t('editor.· Updated {time}', { time: ago(device.updatedAt) }) }}</span>
             </span>
             <ChevronRight :size="16" class="shrink-0 text-faint" />
           </button>

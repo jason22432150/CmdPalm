@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import LanguagePicker from '@/components/LanguagePicker.vue'
+import { t } from '@/lib/i18n'
 import { AppWindowMac, LaptopMinimal, MoonStar, Power, RefreshCw, Wifi, WifiOff } from '@lucide/vue'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { disconnect, retryNow, state } from '@/lib/connection'
@@ -10,7 +12,7 @@ import { deviceModel, lastHost } from '@/lib/device'
 
 const props = withDefaults(defineProps<{ patience?: number }>(), { patience: 2500 })
 
-const mac = computed(() => state.hostName || lastHost.get() || 'your Mac')
+const mac = computed(() => state.hostName || lastHost.get() || t('main.your Mac'))
 /** A moment to connect before saying the Mac can't be reached. */
 const waiting = ref(props.patience > 0)
 const phoneOnline = ref(navigator.onLine)
@@ -43,9 +45,9 @@ function retry() {
 }
 
 const checks = computed(() => [
-  { icon: Power, text: `${mac.value} is on and awake` },
-  { icon: AppWindowMac, text: 'CmdPalm is running in its menu bar' },
-  { icon: Wifi, text: `This ${deviceModel()} is on the same Wi-Fi` },
+  { icon: Power, text: t('main.{mac} is on and awake', { mac: mac.value }) },
+  { icon: AppWindowMac, text: t('main.CmdPalm is running in its menu bar') },
+  { icon: Wifi, text: t('main.This {device} is on the same Wi-Fi', { device: t(deviceModel()) }) },
 ])
 </script>
 
@@ -73,19 +75,19 @@ const checks = computed(() => [
 
       <Transition name="fade" mode="out-in">
         <div v-if="connecting" key="connecting" class="flex flex-col items-center">
-          <h1 class="text-[22px] font-semibold tracking-tight">Connecting to {{ mac }}…</h1>
-          <p class="mt-2 text-[15px] text-muted">This only takes a moment.</p>
+          <h1 class="text-[22px] font-semibold tracking-tight">{{ t('main.Connecting to {mac}…', { mac }) }}</h1>
+          <p class="mt-2 text-[15px] text-muted">{{ t('main.This only takes a moment.') }}</p>
         </div>
 
         <div v-else key="offline" class="flex w-full flex-col items-center">
           <h1 class="text-[24px] font-semibold tracking-tight">
-            {{ phoneOnline ? `Can’t reach ${mac}` : 'This phone is offline' }}
+            {{ phoneOnline ? t('main.Can’t reach {mac}', { mac }) : t('main.This phone is offline') }}
           </h1>
           <p class="mt-2 max-w-xs text-[15px] leading-relaxed text-muted">
             {{
               phoneOnline
-                ? 'It may be asleep, turned off or on another network. CmdPalm connects again by itself as soon as it’s back.'
-                : `Join the Wi-Fi network your Mac is on. CmdPalm connects again by itself once this ${deviceModel()} is back online.`
+                ? t('main.It may be asleep, turned off or on another network. CmdPalm connects again by itself as soon as it’s back.')
+                : t('main.Join the Wi-Fi network your Mac is on. CmdPalm connects again by itself once this {device} is back online.', { device: t(deviceModel()) })
             }}
           </p>
 
@@ -104,18 +106,19 @@ const checks = computed(() => [
             @click="retry"
           >
             <RefreshCw :size="18" :class="retrying && 'animate-spin'" />
-            Try again
+            {{ t('main.Try again') }}
           </button>
           <button type="button" class="mt-2 h-11 w-full rounded-2xl text-[15px] font-medium text-accent" @click="disconnect(true)">
-            Pair with another Mac
+            {{ t('main.Pair with another Mac') }}
           </button>
         </div>
       </Transition>
     </div>
 
+    <LanguagePicker v-if="!connecting" class="relative w-full max-w-sm" />
     <p v-if="!connecting" class="safe-bottom relative flex items-center gap-2 pb-6 text-[13px] text-faint">
       <span class="size-1.5 animate-pulse rounded-full bg-warn" />
-      Trying to reconnect
+      {{ t('main.Trying to reconnect') }}
     </p>
   </div>
 </template>

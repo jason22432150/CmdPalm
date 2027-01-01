@@ -442,6 +442,12 @@ recognition for your phone's language. If CmdPalm says it isn't available,
 turn on Dictation in **System Settings → Keyboard** and add that language so
 macOS downloads it, or use the microphone on your phone's keyboard.
 
+## Interface language / 介面語言
+
+CmdPalm supports **System**, **Traditional Chinese (Taiwan)** and **English** on both macOS and the phone client. On the Mac, open CmdPalm Settings → General → Language; on the phone, choose Language on the pairing screen or in Settings. The setting is remembered independently on each device and does not change pairing, permissions, shortcuts or custom names. The browser and macOS manage their own system dialogues separately.
+
+繁體中文使用者可在 Mac「設定 → 一般 → 語言」以及手機配對頁／設定的「語言」切換。使用者自訂的裝置名稱、按鍵指令與既有自訂預設不會被改寫。舊版無法辨識來源的自訂鍵盤名稱仍保留原值，可自行重新命名。
+
 ## Gestures
 
 | On the trackpad | Does |

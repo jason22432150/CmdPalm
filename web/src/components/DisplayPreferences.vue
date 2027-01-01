@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/lib/i18n'
 import { Check } from '@lucide/vue'
 import { computed } from 'vue'
 import { state } from '@/lib/connection'
@@ -40,31 +41,31 @@ const qualities = [
   <Segmented
     v-if="showLayout"
     v-model="mode"
-    label="Controls with the display"
+    :label="t('editor.Controls with the display')"
     :options="[
-      { value: 'view', label: 'View only' },
-      { value: 'trackpad', label: 'Trackpad' },
-      { value: 'keyboard', label: 'Keyboard' },
+      { value: 'view', label: t('editor.View only') },
+      { value: 'trackpad', label: t('editor.Trackpad') },
+      { value: 'keyboard', label: t('editor.Keyboard') },
     ]"
   />
   <template v-if="state.features.displayTap">
     <Toggle
       v-model="settings.fullscreenTouch"
-      label="Fullscreen touch"
+      :label="t('editor.Fullscreen touch')"
       :hint="!state.features.permission
-        ? 'To click on the Mac, allow CmdPalm in System Settings → Privacy & Security → Accessibility.'
+        ? t('editor.To click on the Mac, allow CmdPalm in System Settings → Privacy & Security → Accessibility.')
         : state.features.displayTouch
-          ? 'Tap to click, double-tap to open, swipe to scroll. Hold and lift to right-click, or hold and move to drag.'
-          : 'Tap the fullscreen picture to click on the Mac. Use the Touch button to switch this off while watching.'"
+          ? t('editor.Tap to click, double-tap to open, swipe to scroll. Hold and lift to right-click, or hold and move to drag.')
+          : t('editor.Tap the fullscreen picture to click on the Mac. Use the Touch button to switch this off while watching.')"
     />
     <Toggle
       v-model="settings.displayTapToClick"
-      label="Tap display to click"
-      hint="Also click on the smaller picture in Display. Tapping a floating preview always opens Display instead."
+      :label="t('editor.Tap display to click')"
+      :hint="t('editor.Also click on the smaller picture in Display. Tapping a floating preview always opens Display instead.')"
     />
   </template>
   <fieldset class="mt-3 min-w-0">
-    <legend class="mb-2 text-[15px] font-medium">Viewing quality</legend>
+    <legend class="mb-2 text-[15px] font-medium">{{ t('editor.Viewing quality') }}</legend>
     <button
       v-for="choice in qualities"
       :key="choice.value"
@@ -76,10 +77,10 @@ const qualities = [
       @click="selectQuality(choice.value)"
     >
       <span class="min-w-0 flex-1">
-        <span class="block text-[15px] font-medium">{{ choice.label }}</span>
-        <span class="mt-0.5 block text-[13px] leading-snug text-muted">{{ choice.detail }}</span>
+        <span class="block text-[15px] font-medium">{{ t('editor.' + choice.label) }}</span>
+        <span class="mt-0.5 block text-[13px] leading-snug text-muted">{{ t('editor.' + choice.detail) }}</span>
         <span v-if="choice.value === 'original' && !state.features.displayOriginal" class="mt-1 block text-[12px] text-muted">
-          Unavailable with this Mac’s current setup.
+          {{ t('editor.Unavailable with this Mac’s current setup.') }}
         </span>
       </span>
       <Check v-if="settings.displayQuality === choice.value" :size="19" class="shrink-0 text-accent" aria-hidden="true" />
@@ -88,7 +89,7 @@ const qualities = [
   <RangeRow
     v-if="settings.displayControls !== 'view'"
     v-model="settings.displaySplit"
-    label="Preview space"
+    :label="t('editor.Preview space')"
     :min="0.3"
     :max="0.7"
     :step="0.01"
@@ -96,11 +97,10 @@ const qualities = [
   />
   <p class="mt-3 text-[13px] leading-relaxed text-muted">
     <template v-if="state.features.displayTransform">
-      With Touch on, pinch or turn two fingers to zoom or rotate in supported Mac apps. Double-tap with two fingers for Smart Zoom.
-      Switch to View only to pinch and pan just the picture.
+      {{ t('editor.With Touch on, pinch or turn two fingers to zoom or rotate in supported Mac apps. Double-tap with two fingers for Smart Zoom. Switch to View only to pinch and pan just the picture.') }}
     </template>
-    <template v-else>Pinch to zoom and drag to look around.</template>
-    The fullscreen zoom and rotation buttons only change the picture on this device. Tap the angle to turn it upright.
+    <template v-else>{{ t('editor.Pinch to zoom and drag to look around.') }}</template>
+    {{ t('editor.The fullscreen zoom and rotation buttons only change the picture on this device. Tap the angle to turn it upright.') }}
   </p>
-  <p class="mt-2 text-[13px] leading-relaxed text-muted">Pin a live preview to see it on other tabs, then drag it or tap its grip to switch corners.</p>
+  <p class="mt-2 text-[13px] leading-relaxed text-muted">{{ t('editor.Pin a live preview to see it on other tabs, then drag it or tap its grip to switch corners.') }}</p>
 </template>

@@ -1,0 +1,11 @@
+/* Product-controlled permission descriptions. */
+"NSAppleEventsUsageDescription" = "你設定的快捷面板按鈕可控制此 Mac 上的其他應用程式。";
+"NSDesktopFolderUsageDescription" = "CmdPalm 會列出你在設定中加入的資料夾內的應用程式；你設定的快捷面板按鈕可使用桌面上的檔案。";
+"NSDocumentsFolderUsageDescription" = "CmdPalm 會列出你在設定中加入的資料夾內的應用程式；你設定的快捷面板按鈕可使用「文件」資料夾內的檔案。";
+"NSDownloadsFolderUsageDescription" = "CmdPalm 會列出你在設定中加入的資料夾內的應用程式；你設定的快捷面板按鈕可使用「下載項目」資料夾內的檔案。";
+"NSHumanReadableCopyright" = "© 2026 CmdPalm。依 GNU AGPL v3 授權。";
+"NSLocalNetworkUsageDescription" = "CmdPalm 在你的區域網路中執行小型伺服器，讓手機或平板可以連線至此 Mac。";
+"NSNetworkVolumesUsageDescription" = "CmdPalm 會列出你在設定中加入的資料夾內的應用程式，讓你可從手機開啟。";
+"NSRemovableVolumesUsageDescription" = "CmdPalm 會列出你在設定中加入的資料夾內的應用程式，讓你可從手機開啟。";
+"NSScreenCaptureUsageDescription" = "CmdPalm 讓你明確允許的裝置，透過區域網路觀看此 Mac 的螢幕。";
+"NSSpeechRecognitionUsageDescription" = "CmdPalm 將手機麥克風收錄的語音轉為此 Mac 上輸入的文字。";

@@ -1,15 +1,16 @@
 <script setup lang="ts">
+import { displayTileLabel } from '@/lib/deck'
 import { computed } from 'vue'
 import { appNames } from '@/lib/apps'
 import { actionSymbol, describe } from '@/lib/actions'
 import { labels } from '@/lib/connection'
-import type { Tile } from '@/lib/protocol'
+import type { DeckPage, Tile } from '@/lib/protocol'
 import { symbol } from '@/lib/symbols'
 import AppIcon from './AppIcon.vue'
 
 // The visual part of a deck button, shared by the deck and the editor preview.
 // `size` is the button's width in CSS px, when known, to scale the face.
-const props = withDefaults(defineProps<{ tile: Tile; compact?: boolean; size?: number }>(), { compact: false, size: 0 })
+const props = withDefaults(defineProps<{ tile: Tile; page?: DeckPage; compact?: boolean; size?: number }>(), { compact: false, size: 0 })
 
 const icon = computed(() => {
   const explicit = props.tile.icon
@@ -18,7 +19,7 @@ const icon = computed(() => {
   return { kind: 'symbol' as const, name: actionSymbol(props.tile.action) }
 })
 
-const label = computed(() => props.tile.label || describe(props.tile.action, labels.value, appNames.value))
+const label = computed(() => displayTileLabel(props.tile, props.page) || describe(props.tile.action, labels.value, appNames.value))
 /** Narrower buttons show only their icon; their label stays the button's name. */
 const ICON_ONLY = 60
 const showLabel = computed(() => !props.size || props.size >= ICON_ONLY)

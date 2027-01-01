@@ -14,11 +14,11 @@ final class Preferences {
         case custom
         var id: Self { self }
 
-        var title: String {
+        @MainActor var title: String {
             switch self {
-            case .hostName: "Mac Name"
-            case .ipAddress: "IP Address"
-            case .custom: "Custom"
+            case .hostName: L10n.text("Mac Name")
+            case .ipAddress: L10n.text("IP Address")
+            case .custom: L10n.text("Custom")
             }
         }
 
@@ -38,11 +38,18 @@ final class Preferences {
             }
         }
 
-        func label(hostName: String, addresses: [String], custom: String = "") -> String {
-            guard let host = host(hostName: hostName, addresses: addresses, custom: custom) else {
-                return title
+        @MainActor func label(hostName: String, addresses: [String], custom: String = "", language: InterfaceLanguage? = nil) -> String {
+            let language = language ?? L10n.language
+            let key: String = switch self {
+            case .hostName: "Mac Name"
+            case .ipAddress: "IP Address"
+            case .custom: "Custom"
             }
-            return "\(title) (\(host))"
+            let localizedTitle = L10n.translated(key, language: language)
+            guard let host = host(hostName: hostName, addresses: addresses, custom: custom) else {
+                return localizedTitle
+            }
+            return "\(localizedTitle) (\(host))"
         }
     }
 
@@ -50,12 +57,12 @@ final class Preferences {
         case warn, info, debug, trace
         var id: Self { self }
 
-        var title: String {
+        @MainActor var title: String {
             switch self {
-            case .warn: "Warnings only"
-            case .info: "Normal"
-            case .debug: "Detailed"
-            case .trace: "Everything"
+            case .warn: L10n.text("Warnings only")
+            case .info: L10n.text("Normal")
+            case .debug: L10n.text("Detailed")
+            case .trace: L10n.text("Everything")
             }
         }
     }

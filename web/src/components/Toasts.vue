@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { translateServerMessage } from '@/lib/i18nServer'
+import { t } from '@/lib/i18n'
 import { CircleAlert, Info, TriangleAlert } from '@lucide/vue'
 import { dismiss, state } from '@/lib/connection'
 import { released } from '@/lib/status'
@@ -11,7 +13,7 @@ import { released } from '@/lib/status'
     aria-live="polite"
   >
     <!-- The button shows a checkmark. A tappable toast would cover the next key. -->
-    <span class="sr-only">{{ released ? 'Released all keys and buttons.' : '' }}</span>
+    <span class="sr-only">{{ released ? t('main.Released all keys and buttons.') : '' }}</span>
     <TransitionGroup name="toast">
       <button
         v-for="notice in state.notices"
@@ -22,7 +24,7 @@ import { released } from '@/lib/status'
         <CircleAlert v-if="notice.level === 'error'" :size="18" class="mt-px shrink-0 text-bad" />
         <TriangleAlert v-else-if="notice.level === 'warning'" :size="18" class="mt-px shrink-0 text-warn" />
         <Info v-else :size="18" class="mt-px shrink-0 text-muted" />
-        <span>{{ notice.message }}</span>
+        <span>{{ translateServerMessage(notice.message) }}</span>
       </button>
     </TransitionGroup>
   </div>

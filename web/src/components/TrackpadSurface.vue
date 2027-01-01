@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/lib/i18n'
 import { computed, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref, shallowReactive, watch } from 'vue'
 import { pointer, runAction } from '@/lib/connection'
 import { GestureRecognizer, type Direction, type GestureHandler } from '@/lib/gestures'
@@ -178,7 +179,7 @@ function onCancel(event: PointerEvent) {
     :class="dragging && 'ring-2 ring-accent/60'"
     :style="reach"
     role="application"
-    :aria-label="`Trackpad. Move one finger to move the pointer, two fingers to scroll.${settings.tapToClick ? ' Tap to click.' : ''}${settings.twoFingerTapRightClick ? ' Two-finger tap to right-click.' : ''}`"
+    :aria-label="t('main.Trackpad. Move one finger to move the pointer, two fingers to scroll.') + (settings.tapToClick ? t('main. Tap to click.') : '') + (settings.twoFingerTapRightClick ? t('main. Two-finger tap to right-click.') : '')"
     @pointerdown="onDown"
     @pointermove="onMove"
     @pointerup="onUp"

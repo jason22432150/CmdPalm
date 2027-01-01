@@ -2493,6 +2493,11 @@ fn names_new_home_screen_installations_after_the_current_mac() {
         r#"{"id":"/","name":"CmdPalm","short_name":"CmdPalm","start_url":"/","display":"standalone"}"#,
     )
     .unwrap();
+    std::fs::write(
+        std::path::Path::new(&f.config.web_root).join("manifest.zh-Hant-TW.webmanifest"),
+        r#"{"id":"/","lang":"zh-Hant-TW","name":"CmdPalm","short_name":"CmdPalm","start_url":"/","display":"standalone","description":"手機控制 Mac"}"#,
+    )
+    .unwrap();
     f.rt.block_on(async {
         let port = f.port;
         let get = |path: &'static str, etag: String| async move {
@@ -2515,6 +2520,20 @@ fn names_new_home_screen_installations_after_the_current_mac() {
         assert_eq!(manifest["id"], "/");
         assert_eq!(manifest["start_url"], "/");
         assert!(get(manifest_path, etag.into()).await.starts_with("HTTP/1.1 304"));
+        let zh_path = "/manifest.zh-Hant-TW.webmanifest";
+        let zh = get(zh_path, etag.into()).await;
+        let (zh_head, zh_body) = zh.split_once("\r\n\r\n").unwrap();
+        assert!(zh_head.starts_with("HTTP/1.1 200"));
+        let zh_etag = zh_head.lines().find_map(|line| line.strip_prefix("ETag: ")).unwrap();
+        assert_ne!(zh_etag, etag);
+        let localized: serde_json::Value = serde_json::from_str(zh_body).unwrap();
+        assert_eq!(localized["name"], "Test Mac · CmdPalm");
+        assert_eq!(localized["short_name"], "Test Mac");
+        assert_eq!(localized["lang"], "zh-Hant-TW");
+        assert_eq!(localized["description"], "手機控制 Mac");
+        assert_eq!(localized["id"], "/");
+        assert_eq!(localized["start_url"], "/");
+        assert!(get(zh_path, zh_etag.into()).await.starts_with("HTTP/1.1 304"));
 
         let mut config = f.config.clone();
         config.computer_name = "Studio \"M2\"".into();
@@ -2523,6 +2542,12 @@ fn names_new_home_screen_installations_after_the_current_mac() {
         assert!(updated.starts_with("HTTP/1.1 200"));
         let manifest: serde_json::Value = serde_json::from_str(updated.split_once("\r\n\r\n").unwrap().1).unwrap();
         assert_eq!(manifest["name"], "Studio \"M2\" · CmdPalm");
+
+        let updated_zh = get(zh_path, zh_etag.into()).await;
+        assert!(updated_zh.starts_with("HTTP/1.1 200"));
+        let localized: serde_json::Value = serde_json::from_str(updated_zh.split_once("\r\n\r\n").unwrap().1).unwrap();
+        assert_eq!(localized["name"], "Studio \"M2\" · CmdPalm");
+        assert_eq!(localized["lang"], "zh-Hant-TW");
 
         for (index, (name, label)) in [
             ("Rahat's MacBook Pro", "Rah…Book Pro"),

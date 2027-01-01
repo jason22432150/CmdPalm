@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/lib/i18n'
 import { Globe } from '@lucide/vue'
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { labels, runAction, state } from '@/lib/connection'
@@ -172,7 +173,7 @@ const rowStyle = (r: number) => ({ flex: r === 0 ? '0.72 1 0%' : '1 1 0%' })
 </script>
 
 <template>
-  <label ref="root" class="keyboard flex h-full w-full touch-none flex-col select-none" :style="vars" role="group" aria-label="Mac keyboard">
+  <label ref="root" class="keyboard flex h-full w-full touch-none flex-col select-none" :style="vars" role="group" :aria-label="t('main.Mac keyboard')">
     <template v-for="(row, r) in rows" :key="r">
       <div v-if="r > 0 || functionRow" class="row flex min-h-0" :style="rowStyle(r)">
         <template v-for="(spec, i) in row" :key="i">
@@ -183,7 +184,7 @@ const rowStyle = (r: number) => ({ flex: r === 0 ? '0.72 1 0%' : '1 1 0%' })
             class="key"
             :class="down.has(spec.code) && 'is-down'"
             :style="flex(spec.width)"
-            :aria-label="caps.get(spec.code)?.main || 'key'"
+            :aria-label="caps.get(spec.code)?.main || t('main.key')"
           >
             <template v-if="caps.get(spec.code)?.alt">
               <span class="dual">{{ caps.get(spec.code)?.alt }}</span>
@@ -199,15 +200,15 @@ const rowStyle = (r: number) => ({ flex: r === 0 ? '0.72 1 0%' : '1 1 0%' })
             class="key"
             :class="[modClass(spec), !metrics.compact && spec.align ? `wide align-${spec.align}` : '']"
             :style="flex(spec.width)"
-            :aria-label="spec.label"
+            :aria-label="t(spec.label)"
             :aria-pressed="modifiers.status(spec.mod) !== 'off'"
           >
             <template v-if="spec.mod === Mod.Fn">
               <template v-if="metrics.compact">
-                <span class="word">fn</span>
+                <span class="word">{{ t('main.fn') }}</span>
               </template>
               <template v-else>
-                <span class="word self-end">fn</span>
+                <span class="word self-end">{{ t('main.fn') }}</span>
                 <Globe class="self-start" :size="14" :stroke-width="1.6" />
               </template>
             </template>
@@ -216,7 +217,7 @@ const rowStyle = (r: number) => ({ flex: r === 0 ? '0.72 1 0%' : '1 1 0%' })
             </template>
             <template v-else>
               <span class="sym-small">{{ spec.symbol }}</span>
-              <span class="word">{{ WORDS[spec.code] }}</span>
+              <span class="word">{{ t(WORDS[spec.code] ?? spec.label ?? '') }}</span>
             </template>
             <span v-if="modifiers.status(spec.mod) === 'locked'" class="lock-dot" />
           </div>
@@ -232,19 +233,19 @@ const rowStyle = (r: number) => ({ flex: r === 0 ? '0.72 1 0%' : '1 1 0%' })
               spec.code === Key.CapsLock && state.capsLock && 'is-caps',
             ]"
             :style="flex(spec.width)"
-            :aria-label="spec.label || (spec.code === Key.Space ? 'space' : '')"
+            :aria-label="t(spec.label ?? '') || (spec.code === Key.Space ? t('main.space') : '')"
             :aria-pressed="spec.code === Key.CapsLock ? state.capsLock : undefined"
           >
             <span v-if="spec.code === Key.CapsLock && state.capsLock" class="caps-light" />
             <template v-if="spec.code === Key.Space" />
             <template v-else-if="metrics.compact || !spec.align">
               <span v-if="spec.symbol" class="sym">{{ spec.symbol }}</span>
-              <span v-else class="word">{{ spec.label }}</span>
+              <span v-else class="word">{{ t(spec.label ?? '') }}</span>
             </template>
             <template v-else>
               <span v-if="spec.symbol" class="sym-small">{{ spec.symbol }}</span>
               <span v-else />
-              <span class="word">{{ WORDS[spec.code] ?? spec.label }}</span>
+              <span class="word">{{ t(WORDS[spec.code] ?? spec.label ?? '') }}</span>
             </template>
           </div>
 
@@ -255,26 +256,26 @@ const rowStyle = (r: number) => ({ flex: r === 0 ? '0.72 1 0%' : '1 1 0%' })
             class="key fn"
             :class="down.has(spec.code) && 'is-down'"
             :style="flex(1)"
-            :aria-label="showMedia ? spec.mediaLabel : spec.label"
+            :aria-label="showMedia ? t(spec.mediaLabel || '') : t(spec.label)"
           >
             <component :is="fnIcon(spec)!" v-if="showMedia && fnIcon(spec)" class="fn-icon" :stroke-width="1.7" />
-            <span class="fn-label" :class="!(showMedia && fnIcon(spec)) && 'only'">{{ spec.label }}</span>
+            <span class="fn-label" :class="!(showMedia && fnIcon(spec)) && 'only'">{{ t(spec.label ?? '') }}</span>
           </div>
 
           <!-- Arrows, laid out like a MacBook: tall ◀ ▶, half-height ▲ ▼ -->
           <div v-else-if="spec.kind === 'arrows'" class="arrows flex min-w-0" :style="flex(3)">
-            <div :data-key="Key.Left" role="button" class="key arrow" :class="down.has(Key.Left) && 'is-down'" aria-label="left">
+            <div :data-key="Key.Left" role="button" class="key arrow" :class="down.has(Key.Left) && 'is-down'" :aria-label="t('main.left')">
               {{ arrow(Key.Left).glyph }}
             </div>
             <div class="flex min-w-0 flex-1 flex-col">
-              <div :data-key="Key.Up" role="button" class="key arrow" :class="down.has(Key.Up) && 'is-down'" aria-label="up">
+              <div :data-key="Key.Up" role="button" class="key arrow" :class="down.has(Key.Up) && 'is-down'" :aria-label="t('main.up')">
                 {{ arrow(Key.Up).glyph }}
               </div>
-              <div :data-key="Key.Down" role="button" class="key arrow" :class="down.has(Key.Down) && 'is-down'" aria-label="down">
+              <div :data-key="Key.Down" role="button" class="key arrow" :class="down.has(Key.Down) && 'is-down'" :aria-label="t('main.down')">
                 {{ arrow(Key.Down).glyph }}
               </div>
             </div>
-            <div :data-key="Key.Right" role="button" class="key arrow" :class="down.has(Key.Right) && 'is-down'" aria-label="right">
+            <div :data-key="Key.Right" role="button" class="key arrow" :class="down.has(Key.Right) && 'is-down'" :aria-label="t('main.right')">
               {{ arrow(Key.Right).glyph }}
             </div>
           </div>

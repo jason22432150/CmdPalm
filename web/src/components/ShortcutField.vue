@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/lib/i18n'
 import { computed, ref } from 'vue'
 import { labels } from '@/lib/connection'
 import { Key, MOD_ORDER, SPECIAL_KEYS, comboLabel, fromDomCode, keyName } from '@/lib/keys'
@@ -12,8 +13,8 @@ const preview = computed(() => comboLabel(model.value.code, model.value.mods, la
 /** A typed key (a letter, digit or symbol) has no button below, so the field shows it as chosen. */
 const typedKey = computed(() => (SPECIAL_KEYS.some((k) => k.code === model.value.code) ? '' : keyName(model.value.code, labels.value)))
 const prompt = computed(() => {
-  if (listening.value) return 'Press a key…'
-  return typedKey.value ? `${typedKey.value} · tap to change` : 'Tap, then type a key'
+  if (listening.value) return t('editor.Press a key…')
+  return typedKey.value ? t('editor.{key} · tap to change', { key: typedKey.value }) : t('editor.Tap, then type a key')
 })
 
 /** Modifiers the last typed character needed (⇧ for "?"), not ones chosen with the buttons. */
@@ -73,7 +74,7 @@ function onInput(event: Event) {
         type="button"
         class="h-11 rounded-xl text-[17px] transition-colors"
         :class="model.mods & m.mod ? 'bg-accent text-accent-text' : 'bg-surface-3 text-muted'"
-        :aria-label="m.name"
+        :aria-label="t(m.name)"
         :aria-pressed="(model.mods & m.mod) !== 0"
         @click="toggleMod(m.mod)"
       >
@@ -91,7 +92,7 @@ function onInput(event: Event) {
             : 'border-dashed border-line-strong bg-transparent placeholder:text-muted'
         "
         :placeholder="prompt"
-        :aria-label="typedKey ? `Key: ${typedKey}. Tap, then type a different key` : 'Tap, then type a key'"
+        :aria-label="typedKey ? t('editor.Key: {key}. Tap, then type a different key', { key: typedKey }) : t('editor.Tap, then type a key')"
         autocapitalize="off"
         autocomplete="off"
         autocorrect="off"
@@ -112,7 +113,7 @@ function onInput(event: Event) {
         :class="model.code === key.code ? 'bg-accent-soft text-accent' : 'bg-surface-3 text-muted'"
         @click="setKey(key.code)"
       >
-        {{ key.label }}
+        {{ t(key.label) }}
       </button>
     </div>
   </div>

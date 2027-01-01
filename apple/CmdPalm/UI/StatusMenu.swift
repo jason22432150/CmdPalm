@@ -35,20 +35,23 @@ enum StatusMenu {
 
     /// `paused` is nil when the server isn't running.
     static func makeMenu(status: String, paused: Bool?, updatesEnabled: Bool, pause: @escaping () -> Void,
-                         settings: @escaping () -> Void, updates: @escaping () -> Void, quit: @escaping () -> Void) -> NSMenu {
+                         settings: @escaping () -> Void, updates: @escaping () -> Void, quit: @escaping () -> Void,
+                         language: InterfaceLanguage? = nil) -> NSMenu {
+        let language = language ?? L10n.language
+        func title(_ key: String) -> String { L10n.translated(key, language: language) }
         let menu = NSMenu()
         menu.autoenablesItems = false
         let header = NSMenuItem(title: status, action: nil, keyEquivalent: "")
         header.isEnabled = false
         menu.addItem(header)
         if let paused {
-            menu.addItem(ActionItem(paused ? "Resume Control and Viewing" : "Pause Control and Viewing", handler: pause))
+            menu.addItem(ActionItem(paused ? title("Resume Control and Viewing") : title("Pause Control and Viewing"), handler: pause))
         }
         menu.addItem(.separator())
-        menu.addItem(ActionItem("Settings…", key: ",", handler: settings))
-        menu.addItem(ActionItem("Check for Updates…", enabled: updatesEnabled, handler: updates))
+        menu.addItem(ActionItem(title("Settings…"), key: ",", handler: settings))
+        menu.addItem(ActionItem(title("Check for Updates…"), enabled: updatesEnabled, handler: updates))
         menu.addItem(.separator())
-        menu.addItem(ActionItem("Quit CmdPalm", key: "q", handler: quit))
+        menu.addItem(ActionItem(title("Quit CmdPalm"), key: "q", handler: quit))
         return menu
     }
 
