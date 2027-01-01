@@ -15,16 +15,16 @@ struct AppFoldersSection: View {
                 }
             }
             LabeledContent {
-                Button("Add Folder…", action: choose)
+                Button(L10n.text("Add Folder…"), action: choose)
                     .disabled(preferences.appFolders.count >= Preferences.maxAppFolders)
             } label: {
-                Text("Your phone lists apps in Applications. Add other folders, such as one on an external drive, to list those apps too.")
+                Text(L10n.text("Your phone lists apps in Applications. Add other folders, such as one on an external drive, to list those apps too."))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
         } header: {
-            Text("App Folders")
+            Text(L10n.text("App Folders"))
         }
         .task(id: preferences.appFolders) { await count() }
         .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didMountNotification)) { _ in
@@ -40,8 +40,8 @@ struct AppFoldersSection: View {
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
         panel.allowsMultipleSelection = true
-        panel.prompt = "Add"
-        panel.message = "Choose folders that contain apps."
+        panel.prompt = L10n.text("Add")
+        panel.message = L10n.text("Choose folders that contain apps.")
         panel.directoryURL = URL(fileURLWithPath: "/Volumes", isDirectory: true)
         guard panel.runModal() == .OK else { return }
         for url in panel.urls { preferences.addAppFolder(url) }
@@ -73,8 +73,8 @@ private struct FolderRow: View {
             }
             .buttonStyle(.borderless)
             .foregroundStyle(.secondary)
-            .help("Remove this folder")
-            .accessibilityLabel("Remove \(FileManager.default.displayName(atPath: path))")
+            .help(L10n.text("Remove this folder"))
+            .accessibilityLabel(L10n.text("Remove %@", String(describing: FileManager.default.displayName(atPath: path))))
         } label: {
             Label {
                 VStack(alignment: .leading, spacing: 2) {
@@ -92,7 +92,7 @@ private struct FolderRow: View {
             }
         }
         .contextMenu {
-            Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)]) }
+            Button(L10n.text("Show in Finder")) { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)]) }
                 .disabled(count == nil)
         }
     }
@@ -100,10 +100,10 @@ private struct FolderRow: View {
     private var detail: String {
         let shown = (path as NSString).abbreviatingWithTildeInPath
         switch count {
-        case nil: return "Not available. Connect the drive to list its apps. · \(shown)"
+        case nil: return L10n.text("Not available. Connect the drive to list its apps. · %@", String(describing: shown))
         case -1: return shown
-        case 1: return "1 app · \(shown)"
-        case let n?: return "\(n) apps · \(shown)"
+        case 1: return L10n.text("1 app · %@", String(describing: shown))
+        case let n?: return L10n.text("%@ apps · %@", String(describing: n), String(describing: shown))
         }
     }
 }

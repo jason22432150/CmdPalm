@@ -265,7 +265,7 @@ async function precache() {
   const epoch = shellEpoch
   const staticCache = await caches.open(STATIC_CACHE)
   await staticCache.addAll([OFFLINE, '/icon.svg'])
-  await ensureCached(staticCache, ['/manifest.webmanifest', '/voice-worklet.js', '/apple-touch-icon.png', '/icon-192.png', '/icon-512.png']).catch(() => {})
+  await ensureCached(staticCache, ['/manifest.webmanifest', '/manifest.zh-Hant-TW.webmanifest', '/voice-worklet.js', '/apple-touch-icon.png', '/icon-192.png', '/icon-512.png']).catch(() => {})
   const startedAt = await orderOrNull(allocateStartOrder())
   const response = await fetch(ROOT, { cache: 'no-store' })
   if (!response.ok || epoch !== shellEpoch || startedAt === null) return

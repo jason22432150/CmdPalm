@@ -2,6 +2,7 @@
 // explain a problem before the Mac rejects the save.
 
 import { reactive, watch } from 'vue'
+import { t } from './i18n'
 import { notify, onMessage, send, state } from './connection'
 import { ACTION_LIMITS } from './actions'
 import { Key } from './keys'
@@ -158,6 +159,12 @@ export function newPage(name: string, columns = 4): DeckPage {
   return { id: newId('p'), name, columns, tiles: [] }
 }
 
+/** App-generated placeholder name; the ID binds the exact ordinal so an
+ * arbitrary Page N chosen by a person is never mistaken for a default. */
+export function newDefaultPage(number: number): DeckPage {
+  return { ...newPage(`Page ${number}`), id: newId(`p-default-${number}`) }
+}
+
 export function newTile(action: Action, label = ''): Tile {
   return { id: newId(), label, action }
 }
@@ -196,11 +203,76 @@ export const STARTER_PAGES: StarterPage[] = [
   },
 ]
 
+const defaultTileLabels: Record<string,string> = {
+  'mission-control': 'Mission Control', 'app-expose': 'App Windows', desktop: 'Desktop', spotlight: 'Spotlight',
+  'space-left': 'Space Left', 'space-right': 'Space Right', screenshot: 'Screenshot', lock: 'Lock',
+  previous: 'Previous', play: 'Play / Pause', next: 'Next', mute: 'Mute', copy: 'Copy', paste: 'Paste', undo: 'Undo', emoji: 'Emoji',
+}
+const starterLabels: Record<string, string> = {
+  'previous-slide': 'Previous slide', 'next-slide': 'Next slide', 'black-screen': 'Black screen',
+  'go-to-file': 'Go to File', 'find-in-files': 'Find in Files', terminal: 'Terminal',
+}
+const starterSlug = (label: string): string => label.toLowerCase().replaceAll(' ', '-')
+
+export function displayPageName(page: DeckPage): string {
+  const expected = page.id === 'essentials' ? 'Essentials' : page.id === 'apps' ? 'Apps' : ''
+  if (expected && page.name === expected) return t(page.name)
+  const ordinal = /^p-default-([1-9]\d*)-[a-z0-9]{10}$/.exec(page.id)?.[1]
+  return ordinal && page.name === `Page ${ordinal}` ? t('deck.defaultPage', { number: ordinal }) : page.name
+}
+
+interface TileLabelOrigin {
+  prefix: string
+  key: string
+}
+
+/** A generated ID carries only a known built-in slug, never user text. */
+function tileLabelOrigin(tile: Tile, page?: DeckPage): TileLabelOrigin | undefined {
+  const clonedDefault = /^dup-essential-([a-z-]+)-[a-z0-9]{10}$/.exec(tile.id)?.[1]
+  const defaultId = clonedDefault ?? (page?.id === 'essentials' ? tile.id : '')
+  if (Object.hasOwn(defaultTileLabels, defaultId) && defaultTileLabels[defaultId] === tile.label) {
+    // "Next" here means the next track, unlike slide/keyboard next.
+    return { prefix: `dup-essential-${defaultId}`, key: defaultId === 'next' ? 'Next Track' : tile.label }
+  }
+  const slug = starterSlug(tile.label)
+  const prefix = `starter-${slug}`
+  if (Object.hasOwn(starterLabels, slug) && starterLabels[slug] === tile.label
+    && tile.id.startsWith(`${prefix}-`) && /^[a-z0-9]{10}$/.test(tile.id.slice(prefix.length + 1))) {
+    return { prefix, key: tile.label }
+  }
+  return undefined
+}
+
+/** Only exact default IDs+labels and generated starter/duplicate IDs may
+ * translate. User-renamed text and external app names remain verbatim. */
+export function displayTileLabel(tile: Tile, page?: DeckPage): string {
+  const origin = tileLabelOrigin(tile, page)
+  return origin ? t(origin.key) : tile.label
+}
+
+/** Preserve display provenance only for a real unchanged built-in original.
+ * Fresh unique IDs remain bounded even after repeated duplication; edits and
+ * newly created/user-authored labels never acquire built-in provenance. */
+export function duplicateTileId(original: Tile | undefined, edited: Tile, page: DeckPage | undefined, pages: readonly DeckPage[]): string {
+  const origin = original && original.id === edited.id && original.label === edited.label
+    ? tileLabelOrigin(original, page) : undefined
+  const used = new Set(pages.flatMap(p => p.tiles.map(tile => tile.id)))
+  used.add(edited.id)
+  let id = newId(origin?.prefix)
+  while (used.has(id)) id = newId(origin?.prefix)
+  return id
+}
+
+export function displayStarterTileLabel(tile: Omit<Tile, 'id'>): string {
+  const slug = starterSlug(tile.label)
+  return Object.hasOwn(starterLabels, slug) && starterLabels[slug] === tile.label ? t(tile.label) : tile.label
+}
+
 export function makeStarterPage(starter: StarterPage): DeckPage {
   return {
     ...newPage(starter.name, 3),
     appId: starter.appId,
-    tiles: starter.tiles.map((tile) => ({ ...tile, id: newId() })),
+    tiles: starter.tiles.map((tile) => ({ ...tile, id: newId(`starter-${starterSlug(tile.label)}`) })),
   }
 }
 

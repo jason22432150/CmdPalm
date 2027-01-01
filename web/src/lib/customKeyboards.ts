@@ -6,6 +6,7 @@
 // layout made for a phone's screen rarely suits a tablet's.
 
 import { reactive, watch } from 'vue'
+import { t } from './i18n'
 import { MEDIA } from './actions'
 import { ALL_MODS, comboLabel, Key, MODIFIER_CODES, type LabelMap } from './keys'
 import { Mod, type MediaKey, type MouseButton } from './protocol'
@@ -57,7 +58,7 @@ const key = (x: number, y: number, action: CustomAction, w = 1, h = 1, label?: s
 const k = (code: number, mods = 0): CustomAction => ({ kind: 'key', code, mods })
 
 export function presets(): CustomKeyboard[] {
-  return [
+  const boards: CustomKeyboard[] = [
     {
       id: newId(),
       name: 'Presentation',
@@ -118,6 +119,81 @@ export function presets(): CustomKeyboard[] {
       ],
     },
   ]
+  const kinds = ['p', 'g', 'e']
+  return boards.map((board, index) => {
+    const kind = kinds[index]!
+    return {
+      ...board,
+      id: `pb-${kind}-${board.id}`,
+      keys: board.keys.map(key => ({
+        ...key,
+        id: key.label ? `pk-${kind}-${key.label.toLowerCase()}-${key.id}` : key.id,
+      })),
+    }
+  })
+}
+
+const boardNames: Record<string, string> = { p: 'Presentation', g: 'Game', e: 'Editing', n: 'New keyboard' }
+const presetKeyLabels: Record<string, readonly string[]> = { p: ['Blank', 'Play', 'Back', 'Next'], g: ['Click'], e: ['Undo', 'Redo', 'Save', 'Copy', 'Paste'] }
+const copySuffix = ' copy'
+const copyMarker = /^pb-c-([pgenx])-([pgenx])-([a-z0-9]{13})-/
+
+// This fixed-width fingerprint is a display provenance marker, not an
+// authentication mechanism. It stores no raw user name in an ID and keeps
+// repeated duplicates within the existing 32-character ID budget.
+function nameFingerprint(name: string): string {
+  let hash = 0xcbf29ce484222325n
+  for (const byte of new TextEncoder().encode(name)) {
+    hash = BigInt.asUintN(64, (hash ^ BigInt(byte)) * 0x100000001b3n)
+  }
+  return hash.toString(36).padStart(13, '0')
+}
+function validCopyMarker(board: CustomKeyboard) {
+  const marker = copyMarker.exec(board.id)
+  return marker && marker[3] === nameFingerprint(board.name) && board.name.endsWith(copySuffix) ? marker : null
+}
+function presetKind(board: CustomKeyboard): string | undefined {
+  return /^pb-([pgen])-/.exec(board.id)?.[1] ?? copyMarker.exec(board.id)?.[1]
+}
+function defaultNameKind(board: CustomKeyboard): string {
+  const direct = /^pb-([pgen])-/.exec(board.id)?.[1]
+  if (direct && Object.hasOwn(boardNames, direct) && board.name === boardNames[direct]) return direct
+  return validCopyMarker(board)?.[2] ?? 'x'
+}
+function localizedCanonicalCopyBase(name: string, kind: string): string {
+  if (!Object.hasOwn(boardNames, kind)) return name
+  const base = boardNames[kind]!
+  if (!name.startsWith(base)) return name
+  const suffix = name.slice(base.length)
+  if (suffix.replaceAll(copySuffix, '') !== '') return name
+  let localized = t(base)
+  for (let i = 0; i < suffix.length / copySuffix.length; i++) {
+    localized = t('board.copyName', { name: localized })
+  }
+  return localized
+}
+
+/** Generated preset IDs mark their source; old unmarked/custom IDs are opaque.
+ * Never infer preset ownership from a user-chosen name alone. */
+export function displayBoardName(board: CustomKeyboard): string {
+  const copy = validCopyMarker(board)
+  if (copy) {
+    const base = board.name.slice(0, -copySuffix.length)
+    return t('board.copyName', { name: localizedCanonicalCopyBase(base, copy[2]!) })
+  }
+  const kind = /^pb-([pgen])-/.exec(board.id)?.[1]
+  return kind && Object.hasOwn(boardNames, kind) && board.name === boardNames[kind] ? t(board.name) : board.name
+}
+
+function isMarkedPresetKey(kind: string | undefined, key: CustomKey): kind is string {
+  const label = key.label
+  return Boolean(kind && label && presetKeyLabels[kind]?.includes(label)
+    && key.id.startsWith(`pk-${kind}-${label.toLowerCase()}-`))
+}
+
+export function displayBoardKeyLabel(board: CustomKeyboard, key: CustomKey): string | undefined {
+  const kind = presetKind(board)
+  return isMarkedPresetKey(kind, key) && key.label ? t(key.label) : key.label
 }
 
 export function overlaps(a: Pick<CustomKey, 'x' | 'y' | 'w' | 'h'>, b: Pick<CustomKey, 'x' | 'y' | 'w' | 'h'>): boolean {
@@ -154,14 +230,14 @@ export function actionLabel(action: CustomAction, labels: LabelMap): string {
     case 'mod':
       return ALL_MODS.find((m) => m.mod === action.mod)?.symbol ?? '?'
     case 'media':
-      return MEDIA[action.key]?.label ?? action.key
+      return t(MEDIA[action.key]?.label ?? action.key)
     case 'mouse':
-      return MOUSE_LABELS[action.button] ?? action.button
+      return t(MOUSE_LABELS[action.button] ?? action.button)
   }
 }
 
 export function actionName(action: CustomAction): string {
-  if (action.kind === 'mod') return ALL_MODS.find((m) => m.mod === action.mod)?.name ?? 'Modifier'
+  if (action.kind === 'mod') return t(ALL_MODS.find((m) => m.mod === action.mod)?.name ?? 'Modifier')
   return ''
 }
 
@@ -299,16 +375,22 @@ export function removeBoard(id: string) {
 }
 
 export function blankBoard(): CustomKeyboard {
-  return { id: newId(), name: 'New keyboard', cols: 4, rows: 3, trackpad: false, keys: [] }
+  return { id: `pb-n-${newId()}`, name: 'New keyboard', cols: 4, rows: 3, trackpad: false, keys: [] }
 }
 
 export function copyBoard(board: CustomKeyboard): CustomKeyboard {
   // JSON rather than structuredClone: boards are reactive proxies.
   const copy = JSON.parse(JSON.stringify(board)) as CustomKeyboard
+  const name = board.name.slice(0, LIMITS.name - copySuffix.length) + copySuffix
+  const keyKind = presetKind(board) ?? 'x'
+  const nameKind = defaultNameKind(board)
   return {
     ...copy,
-    id: newId(),
-    name: `${board.name} copy`.slice(0, LIMITS.name),
-    keys: copy.keys.map((key) => ({ ...key, id: newId() })),
+    id: `pb-c-${keyKind}-${nameKind}-${nameFingerprint(name)}-${newId()}`,
+    name,
+    keys: copy.keys.map((key) => ({
+      ...key,
+      id: isMarkedPresetKey(keyKind, key) && key.label ? `pk-${keyKind}-${key.label.toLowerCase()}-${newId()}` : newId(),
+    })),
   }
 }

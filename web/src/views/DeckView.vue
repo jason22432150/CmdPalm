@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/lib/i18n'
 import { Check, LayoutTemplate, LoaderCircle, Pencil, Pin, Plus, Redo2, Undo2 } from '@lucide/vue'
 import { computed, nextTick, onActivated, onBeforeUnmount, onDeactivated, onMounted, reactive, ref, watch } from 'vue'
 import PageEditor from '@/components/PageEditor.vue'
@@ -8,7 +9,7 @@ import HapticSwitch from '@/components/HapticSwitch.vue'
 import Sheet from '@/components/Sheet.vue'
 import TileFace from '@/components/TileFace.vue'
 import { notify, onMessage, runAction, send, state } from '@/lib/connection'
-import { LIMITS, STARTER_PAGES, clone, deckHistory, makeStarterPage, newId, newPage, newTile, pageForApp, redoDeck, saveDeck, undoDeck } from '@/lib/deck'
+import { LIMITS, STARTER_PAGES, clone, deckHistory, displayPageName, displayTileLabel, displayStarterTileLabel, duplicateTileId, makeStarterPage, newId, newDefaultPage, newTile, pageForApp, redoDeck, saveDeck, undoDeck } from '@/lib/deck'
 import { REFERENCE_WIDTH, deckColumns, tileGap, tileWidth } from '@/lib/deckGrid'
 import { viewerFullscreen } from '@/lib/display'
 import { haptic } from '@/lib/haptics'
@@ -19,6 +20,7 @@ import { equalJson } from '@/lib/value'
 
 const deck = computed(() => state.deck)
 const pages = computed(() => deck.value?.pages ?? [])
+const displayPages = computed(() => pages.value.map(p => ({ id: p.id, name: displayPageName(p) })))
 const index = computed(() => Math.max(0, pages.value.findIndex((p) => p.id === settings.deckPage)))
 const page = computed(() => pages.value[index.value])
 const pageById = (id: string) => pages.value.find((p) => p.id === id)
@@ -398,18 +400,19 @@ async function duplicateTile(tile: Tile) {
   }
   let full = false
   const saved = await editTile((tiles, at, id) => {
+    const original = at >= 0 ? tiles[at] : undefined
     const next = { ...tile, id }
     const i = at < 0 ? tiles.push(next) - 1 : at
     tiles[i] = next
     full = tiles.length >= LIMITS.tiles
-    if (!full) tiles.splice(i + 1, 0, { ...clone(next), id: freshTileId(deck.value?.pages ?? []) })
+    if (!full) tiles.splice(i + 1, 0, { ...clone(next), id: duplicateTileId(original, next, target, deck.value?.pages ?? []) })
   })
   if (saved && full) notify('This page is full, so the button was saved but not duplicated.', 'warning')
 }
 
 async function addPage() {
   if (pages.value.length >= LIMITS.pages) return
-  const created = newPage(`Page ${pages.value.length + 1}`)
+  const created = newDefaultPage(pages.value.length + 1)
   if (!(await mutate((d) => d.pages.push(created)))) return
   settings.deckPage = created.id
   pageEdit.value = created.id
@@ -474,12 +477,12 @@ const dragged = computed(() => (press.value?.moved && editing.value ? pageById(p
 <template>
   <div class="flex h-full flex-col">
     <div class="flex items-center gap-2 px-3 pt-1 pb-2">
-      <GroupTabs :items="pages" :active="page?.id ?? ''" :editing="editing && !deckHistory.saving" label="Deck pages" @select="selectGroup" @reorder="reorderPages">
+      <GroupTabs :items="displayPages" :active="page?.id ?? ''" :editing="editing && !deckHistory.saving" :label="t('main.Deck pages')" @select="selectGroup" @reorder="reorderPages">
         <button
           v-if="editing && pages.length < LIMITS.pages"
           type="button"
           class="grid size-8 shrink-0 place-items-center rounded-full text-muted"
-          aria-label="Add page"
+          :aria-label="t('main.Add page')"
           :disabled="deckHistory.saving"
           @click="addPage"
         >
@@ -491,9 +494,9 @@ const dragged = computed(() => (press.value?.moved && editing.value ? pageById(p
         type="button"
         class="grid size-8 shrink-0 place-items-center rounded-full"
         :class="settings.deckPinned ? 'bg-accent-soft text-accent' : 'text-muted'"
-        aria-label="Pin Deck page"
+        :aria-label="t('main.Pin Deck page')"
         :aria-pressed="settings.deckPinned"
-        :title="settings.deckPinned ? 'Unpin this Deck page' : 'Pin this Deck page'"
+        :title="settings.deckPinned ? t('main.Unpin this Deck page') : t('main.Pin this Deck page')"
         @click="settings.deckPinned = !settings.deckPinned"
       ><Pin :size="17" /></button>
       <template v-if="editing">
@@ -501,16 +504,16 @@ const dragged = computed(() => (press.value?.moved && editing.value ? pageById(p
           v-if="pages.length < LIMITS.pages"
           type="button"
           class="grid size-8 shrink-0 place-items-center rounded-full text-muted disabled:opacity-30"
-          aria-label="Add starter page"
-          title="Starter pages"
+          :aria-label="t('main.Add starter page')"
+          :title="t('main.Starter pages')"
           :disabled="deckHistory.saving"
           @click="choosingStarter = true"
         ><LayoutTemplate :size="17" /></button>
         <button
           type="button"
           class="grid size-8 shrink-0 place-items-center rounded-full text-muted disabled:opacity-30"
-          aria-label="Undo last Deck edit"
-          title="Undo"
+          :aria-label="t('main.Undo last Deck edit')"
+          :title="t('main.Undo')"
           :disabled="!deckHistory.undo || deckHistory.saving"
           @click="undoDeck"
           @keydown.enter.prevent="undoDeck"
@@ -519,8 +522,8 @@ const dragged = computed(() => (press.value?.moved && editing.value ? pageById(p
         <button
           type="button"
           class="grid size-8 shrink-0 place-items-center rounded-full text-muted disabled:opacity-30"
-          aria-label="Redo Deck edit"
-          title="Redo"
+          :aria-label="t('main.Redo Deck edit')"
+          :title="t('main.Redo')"
           :disabled="!deckHistory.redo || deckHistory.saving"
           @click="redoDeck"
           @keydown.enter.prevent="redoDeck"
@@ -537,7 +540,7 @@ const dragged = computed(() => (press.value?.moved && editing.value ? pageById(p
         <LoaderCircle v-if="deckHistory.saving" :size="15" class="animate-spin" />
         <Check v-else-if="editing" :size="15" />
         <Pencil v-else :size="14" />
-        {{ deckHistory.saving ? 'Saving…' : editing ? 'Done' : 'Edit' }}
+        {{ deckHistory.saving ? t('main.Saving…') : editing ? t('main.Done') : t('main.Edit') }}
       </button>
     </div>
 
@@ -557,7 +560,7 @@ const dragged = computed(() => (press.value?.moved && editing.value ? pageById(p
         :key="p.id"
         class="no-scrollbar h-full w-full shrink-0 snap-start overflow-y-auto overscroll-contain px-3 pb-3"
         role="tabpanel"
-        :aria-label="p.name"
+        :aria-label="displayPageName(p)"
       >
         <div class="grid" :style="style">
           <label
@@ -575,7 +578,7 @@ const dragged = computed(() => (press.value?.moved && editing.value ? pageById(p
               status.get(tile.id) === 'failed' && 'shake border-bad',
             ]"
             :style="tileStyle(tile)"
-            :aria-label="tile.label || undefined"
+            :aria-label="displayTileLabel(tile, p) || undefined"
             @pointerdown="onTileDown(p.id, ti, $event)"
             @pointermove="onTileMove"
             @pointerup="onTileUp($event)"
@@ -586,7 +589,7 @@ const dragged = computed(() => (press.value?.moved && editing.value ? pageById(p
             @keydown.space.prevent="activate(p.id, tile)"
             @contextmenu.prevent
           >
-            <TileFace :tile="tile" :size="size" />
+            <TileFace :tile="tile" :page="p" :size="size" />
             <span v-if="status.get(tile.id) === 'running'" class="absolute inset-0 grid place-items-center rounded-[22px] bg-bg/50">
               <LoaderCircle class="animate-spin" :size="20" />
             </span>
@@ -596,7 +599,7 @@ const dragged = computed(() => (press.value?.moved && editing.value ? pageById(p
             v-if="editing && p.tiles.length < LIMITS.tiles"
             type="button"
             class="grid aspect-square place-items-center rounded-[22px] border border-dashed border-line-strong text-muted"
-            aria-label="Add button"
+            :aria-label="t('main.Add button')"
             :disabled="deckHistory.saving"
             @click="addTile(p)"
           >
@@ -604,12 +607,12 @@ const dragged = computed(() => (press.value?.moved && editing.value ? pageById(p
           </button>
         </div>
         <div v-if="p.tiles.length === 0 && !editing" class="flex flex-col items-center gap-3 py-16 text-center text-muted">
-          <p class="text-[15px]">No buttons on this page yet.</p>
+          <p class="text-[15px]">{{ t('main.No buttons on this page yet.') }}</p>
           <button type="button" class="h-10 rounded-full bg-surface-3 px-4 text-[14px] font-medium text-text" @click="(addTile(p), (editing = true))">
-            Add a button
+            {{ t('main.Add a button') }}
           </button>
         </div>
-        <p v-if="editing" class="pt-4 text-center text-[12px] text-faint">Drag tabs or buttons to reorder. Tap the selected tab to edit the page.</p>
+        <p v-if="editing" class="pt-4 text-center text-[12px] text-faint">{{ t('main.Drag tabs or buttons to reorder. Tap the selected tab to edit the page.') }}</p>
       </section>
     </div>
 
@@ -619,12 +622,13 @@ const dragged = computed(() => (press.value?.moved && editing.value ? pageById(p
       :class="!dragged.color && 'bg-surface-2'"
       :style="{ left: `${ghost.x}px`, top: `${ghost.y}px`, width: `${press.width}px`, height: `${press.height}px`, transform: 'scale(1.06)', ...tileStyle(dragged) }"
     >
-      <TileFace :tile="dragged" :size="grids[index]?.size" />
+      <TileFace :tile="dragged" :page="pageById(press.pageId)" :size="grids[index]?.size" />
     </div>
 
     <TileEditor
       v-if="tileEdit"
       :tile="tileEdit.tile"
+      :page="pageById(tileEdit.pageId)"
       :is-new="tileEdit.isNew"
       :busy="deckHistory.saving"
       @save="saveTile"
@@ -643,7 +647,7 @@ const dragged = computed(() => (press.value?.moved && editing.value ? pageById(p
       @remove="removePage"
       @close="pageEdit = null"
     />
-    <Sheet v-if="choosingStarter" title="Starter pages" :closable="!deckHistory.saving" @close="choosingStarter = false">
+    <Sheet v-if="choosingStarter" :title="t('main.Starter pages')" :closable="!deckHistory.saving" @close="choosingStarter = false">
       <button
         v-for="starter in STARTER_PAGES"
         :key="starter.appId"
@@ -655,7 +659,7 @@ const dragged = computed(() => (press.value?.moved && editing.value ? pageById(p
         <Plus :size="18" class="shrink-0 text-accent" />
         <span class="min-w-0">
           <span class="block text-[15px]">{{ starter.name }}</span>
-          <span class="block text-[13px] text-muted">{{ starter.tiles.map((tile) => tile.label).join(' · ') }}</span>
+          <span class="block text-[13px] text-muted">{{ starter.tiles.map(displayStarterTileLabel).join(' · ') }}</span>
         </span>
       </button>
     </Sheet>

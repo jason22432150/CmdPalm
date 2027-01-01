@@ -432,6 +432,30 @@ describe('DeckView', () => {
     view.unmount()
   })
 
+  it('passes the actual Essentials page to the localized tile editor and duplicates the canonical label', async () => {
+    const { socket, view } = await deckView('essentials')
+    const { languagePreference, t } = await import('../src/lib/i18n')
+    const { displayTileLabel } = await import('../src/lib/deck')
+    languagePreference.value = 'zh-Hant-TW'
+    await nextTick()
+    const original = tile(t('Mute'))
+    pointer(original, 'pointerdown')
+    vi.advanceTimersByTime(600)
+    pointer(original, 'pointerup')
+    await nextTick()
+    const input = document.querySelector<HTMLInputElement>('[role="dialog"] input')!
+    expect(input.value).toBe(t('Mute'))
+    expect(document.querySelector('[role="dialog"] .tile')?.textContent).toContain(t('Mute'))
+    dialogButton(t('editor.Duplicate')).click()
+    await nextTick()
+    const saved = socket.sent.filter(m => m.t === 'deckSave').at(-1) as { deck: typeof deck } | undefined
+    const savedPage = saved!.deck.pages[0]!
+    expect(savedPage.tiles.slice(0, 2).map(t => t.label)).toEqual(['Mute', 'Mute'])
+    expect(new Set(savedPage.tiles.map(t => t.id)).size).toBe(3)
+    expect(savedPage.tiles.slice(0, 2).map(tile => displayTileLabel(tile as import('../src/lib/protocol').Tile, savedPage as import('../src/lib/protocol').DeckPage))).toEqual([t('Mute'), t('Mute')])
+    view.unmount()
+  })
+
   it('keeps edits made before Duplicate, for the button and its copy', async () => {
     const { socket, view } = await deckView('apps')
     const target = tile('My Button')

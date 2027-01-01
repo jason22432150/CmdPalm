@@ -11,76 +11,77 @@ struct GeneralPane: View {
     var body: some View {
         @Bindable var preferences = preferences
         Form {
+            Section { InterfaceLanguagePicker() }
             Section {
                 DescribedToggle(
-                    "Allow control from devices",
-                    detail: "Turn off to stop input and screen mirroring from all devices without disconnecting them.",
+                    L10n.text("Allow control from devices"),
+                    detail: L10n.text("Turn off to stop input and screen mirroring from all devices without disconnecting them."),
                     isOn: Binding(get: { !host.paused }, set: { host.setPaused(!$0) })
                 )
                 .disabled(!host.isRunning)
                 DescribedToggle(
-                    "Open at login",
-                    detail: "Start CmdPalm in the menu bar when you log in.",
+                    L10n.text("Open at login"),
+                    detail: L10n.text("Start CmdPalm in the menu bar when you log in."),
                     isOn: Binding(get: { loginItem.isEnabled }, set: { loginItem.set($0) })
                 )
                 if loginItem.needsApproval {
-                    LabeledContent("CmdPalm won’t open at login until you allow it in Login Items.") {
-                        Button("Open Login Items") { loginItem.openSettings() }
+                    LabeledContent(L10n.text("CmdPalm won’t open at login until you allow it in Login Items.")) {
+                        Button(L10n.text("Open Login Items")) { loginItem.openSettings() }
                     }
                     .font(.caption)
                 }
                 if let error = loginItem.error {
-                    Text(error).font(.caption).foregroundStyle(.red)
+                    Text(L10n.diagnostic(error)).font(.caption).foregroundStyle(.red)
                 }
             }
 
-            Section("Permissions") {
+            Section(L10n.text("Permissions")) {
                 PermissionRow(
-                    title: "Accessibility",
-                    detail: "Lets CmdPalm move the pointer, click and type. Required.",
+                    title: L10n.text("Accessibility"),
+                    detail: L10n.text("Lets CmdPalm move the pointer, click and type. Required."),
                     granted: permissions.canControl,
-                    action: "Open Settings…"
+                    action: L10n.text("Open Settings…")
                 ) { permissions.requestControl() }
                 if !permissions.canControl {
-                    Text("If CmdPalm is already listed and turned on, select it, remove it with the – button, then add it again. This can happen after updating to a differently signed build.")
+                    Text(L10n.text("If CmdPalm is already listed and turned on, select it, remove it with the – button, then add it again. This can happen after updating to a differently signed build."))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 PermissionRow(
-                    title: "Speech Recognition",
-                    detail: "Turns speech from your phone’s microphone into text. Optional.",
+                    title: L10n.text("Speech Recognition"),
+                    detail: L10n.text("Turns speech from your phone’s microphone into text. Optional."),
                     granted: permissions.speech == .authorized,
-                    action: permissions.speech == .notDetermined ? "Allow…" : "Open Settings…"
+                    action: permissions.speech == .notDetermined ? L10n.text("Allow…") : L10n.text("Open Settings…")
                 ) { permissions.requestSpeech() }
             }
 
-            Section("Dictation") {
+            Section(L10n.text("Dictation")) {
                 DescribedToggle(
-                    "Allow dictation from devices",
-                    detail: "Your phone streams microphone audio to this Mac, which transcribes it on the Mac. Speech is never sent anywhere else. Needs the encrypted connection from Phone Setup.",
+                    L10n.text("Allow dictation from devices"),
+                    detail: L10n.text("Your phone streams microphone audio to this Mac, which transcribes it on the Mac. Speech is never sent anywhere else. Needs the encrypted connection from Phone Setup."),
                     isOn: $preferences.voiceEnabled
                 )
             }
 
             Section {
                 DescribedToggle(
-                    "Allow screen mirroring",
-                    detail: "Show a Mac display on devices you allow. Capture stops when you leave the Display tab on your phone.",
+                    L10n.text("Allow screen mirroring"),
+                    detail: L10n.text("Show a Mac display on devices you allow. Capture stops when you leave the Display tab on your phone."),
                     isOn: $preferences.displayEnabled.grantedLocally(host)
                 )
                 PermissionRow(
-                    title: "Screen Recording",
-                    detail: "Required for viewing a display. macOS may ask you to reopen CmdPalm after granting access.",
+                    title: L10n.text("Screen Recording"),
+                    detail: L10n.text("Required for viewing a display. macOS may ask you to reopen CmdPalm after granting access."),
                     granted: permissions.canView,
-                    action: "Allow / Open Settings…"
+                    action: L10n.text("Allow / Open Settings…")
                 ) { permissions.requestViewing() }
-                Button("Manage Device Access…") { SettingsNavigation.shared.selection = .devices }
-                    .help("Choose which paired or connected devices can view the screen")
+                Button(L10n.text("Manage Device Access…")) { SettingsNavigation.shared.selection = .devices }
+                    .help(L10n.text("Choose which paired or connected devices can view the screen"))
             } header: {
-                Text("Display")
+                Text(L10n.text("Display"))
             } footer: {
-                Text("The Mac display stays awake while a device is viewing it. Locking or sleeping the Mac stops mirroring. Video is encrypted over HTTP and HTTPS. Use HTTPS to also protect the page and connection setup.")
+                Text(L10n.text("The Mac display stays awake while a device is viewing it. Locking or sleeping the Mac stops mirroring. Video is encrypted over HTTP and HTTPS. Use HTTPS to also protect the page and connection setup."))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -88,23 +89,23 @@ struct GeneralPane: View {
 
             AppFoldersSection()
 
-            Section("Updates") {
+            Section(L10n.text("Updates")) {
                 if updater.isConfigured {
-                    Toggle("Check for updates automatically", isOn: Binding(get: { updater.automaticallyChecks }, set: { updater.automaticallyChecks = $0 }))
-                    Toggle("Download and install updates automatically", isOn: Binding(get: { updater.automaticallyDownloads }, set: { updater.automaticallyDownloads = $0 }))
+                    Toggle(L10n.text("Check for updates automatically"), isOn: Binding(get: { updater.automaticallyChecks }, set: { updater.automaticallyChecks = $0 }))
+                    Toggle(L10n.text("Download and install updates automatically"), isOn: Binding(get: { updater.automaticallyDownloads }, set: { updater.automaticallyDownloads = $0 }))
                         .disabled(!updater.automaticallyChecks)
                     LabeledContent {
-                        Button("Check Now") { updater.checkForUpdates() }
+                        Button(L10n.text("Check Now")) { updater.checkForUpdates() }
                             .disabled(!updater.canCheck)
                     } label: {
-                        Text("Version \(SystemInfo.appVersion)")
+                        Text(L10n.text("Version %@", String(describing: SystemInfo.appVersion)))
                         if let last = updater.lastChecked {
-                            Text("Last checked \(last.formatted(.relative(presentation: .named)))")
+                            Text(L10n.text("Last checked %@", String(describing: last.formatted(.relative(presentation: .named).locale(L10n.locale)))))
                         }
                     }
                 } else {
-                    LabeledContent("Version \(SystemInfo.appVersion)") {
-                        Text("Updates are off in development builds.")
+                    LabeledContent(L10n.text("Version %@", String(describing: SystemInfo.appVersion))) {
+                        Text(L10n.text("Updates are off in development builds."))
                             .foregroundStyle(.secondary)
                     }
                 }

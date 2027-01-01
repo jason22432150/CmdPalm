@@ -22,17 +22,17 @@ struct MenuBarIcon: View {
     }
 
     private var accessibilityLabel: String {
-        if !host.approvals.isEmpty { return "CmdPalm, a device is asking to pair" }
-        if !host.displayApprovals.isEmpty { return "CmdPalm, a device is asking to view the screen" }
+        if !host.approvals.isEmpty { return L10n.text("CmdPalm, a device is asking to pair") }
+        if !host.displayApprovals.isEmpty { return L10n.text("CmdPalm, a device is asking to view the screen") }
         switch host.status {
-        case .failed: return "CmdPalm, not running"
-        case .stopped: return "CmdPalm, stopped"
-        case .starting: return "CmdPalm, starting"
+        case .failed: return L10n.text("CmdPalm, not running")
+        case .stopped: return L10n.text("CmdPalm, stopped")
+        case .starting: return L10n.text("CmdPalm, starting")
         case .running: break
         }
-        if host.paused { return "CmdPalm, paused" }
-        if !permissions.canControl { return "CmdPalm, needs Accessibility permission" }
-        return host.connected.isEmpty ? "CmdPalm" : "CmdPalm, connected"
+        if host.paused { return L10n.text("CmdPalm, paused") }
+        if !permissions.canControl { return L10n.text("CmdPalm, needs Accessibility permission") }
+        return host.connected.isEmpty ? "CmdPalm" : L10n.text("CmdPalm, connected")
     }
 }
 
@@ -108,13 +108,13 @@ struct MenuPanel: View {
             Spacer(minLength: 8)
             if host.isRunning {
                 Toggle(isOn: Binding(get: { !host.paused }, set: { host.setPaused(!$0) })) {
-                    Text("Allow control")
+                    Text(L10n.text("Allow control"))
                 }
                 .toggleStyle(.switch)
                 .labelsHidden()
                 .controlSize(.small)
-                .help(host.paused ? "Resume control and viewing from devices" : "Pause control and viewing from all devices")
-                .accessibilityLabel("Allow control and screen mirroring from devices")
+                .help(host.paused ? L10n.text("Resume control and viewing from devices") : L10n.text("Pause control and viewing from all devices"))
+                .accessibilityLabel(L10n.text("Allow control and screen mirroring from devices"))
             }
         }
     }
@@ -123,29 +123,29 @@ struct MenuPanel: View {
     private var alerts: some View {
         if !permissions.canControl {
             Callout(symbol: "hand.raised.fill", tint: .orange,
-                    title: "Allow CmdPalm to control this Mac",
-                    message: "Turn on CmdPalm in Privacy & Security → Accessibility.") {
-                Button("Open Settings") { permissions.requestControl() }
+                    title: L10n.text("Allow CmdPalm to control this Mac"),
+                    message: L10n.text("Turn on CmdPalm in Privacy & Security → Accessibility.")) {
+                Button(L10n.text("Open Settings")) { permissions.requestControl() }
             }
         }
         if let issue = host.deviceDataIssue {
             Callout(symbol: "exclamationmark.triangle.fill", tint: .orange, title: issue.title, message: issue.message) {
-                Button("Try Again") { host.retryDeviceData() }
+                Button(L10n.text("Try Again")) { host.retryDeviceData() }
             }
         }
         if let version = updater.pendingVersion {
             Callout(symbol: "arrow.down.circle.fill", tint: .accentColor,
-                    title: "CmdPalm \(version) is available", message: nil) {
-                Button("Update") { updater.checkForUpdates() }
+                    title: L10n.text("CmdPalm %@ is available", String(describing: version)), message: nil) {
+                Button(L10n.text("Update")) { updater.checkForUpdates() }
             }
         }
         if let notice = host.notice, permissions.canControl {
-            Callout(symbol: "info.circle.fill", tint: .secondary, title: notice, message: nil) {
-                Button("Dismiss") { host.notice = nil }
+            Callout(symbol: "info.circle.fill", tint: .secondary, title: L10n.diagnostic(notice), message: nil) {
+                Button(L10n.text("Dismiss")) { host.notice = nil }
             }
         }
         if host.preferredPortTaken, let port = host.port {
-            Label("Port \(String(host.preferences.port)) is in use by another app, so CmdPalm is using \(String(port)).",
+            Label(L10n.text("Port %@ is in use by another app, so CmdPalm is using %@.", String(describing: String(host.preferences.port)), String(describing: String(port))),
                   systemImage: "info.circle")
                 .font(.caption)
                 .foregroundStyle(.secondary)
@@ -156,11 +156,11 @@ struct MenuPanel: View {
 
     private var devices: some View {
         VStack(alignment: .leading, spacing: 6) {
-            MenuSectionHeader(host.connected.count == 1 ? "Connected Device" : "Connected Devices") {
+            MenuSectionHeader(host.connected.count == 1 ? L10n.text("Connected Device") : L10n.text("Connected Devices")) {
                 Button {
                     showPairing.toggle()
                 } label: {
-                    Label(showPairing ? "Hide QR Code" : "Pair Another", systemImage: showPairing ? "chevron.up" : "plus")
+                    Label(showPairing ? L10n.text("Hide QR Code") : L10n.text("Pair Another"), systemImage: showPairing ? "chevron.up" : "plus")
                         .labelStyle(.titleAndIcon)
                 }
                 .buttonStyle(.borderless)
@@ -179,7 +179,7 @@ struct MenuPanel: View {
 
     private var pairing: some View {
         VStack(alignment: .leading, spacing: 8) {
-            MenuSectionHeader(host.connected.isEmpty ? "Connect a Device" : "Pair Another Device")
+            MenuSectionHeader(host.connected.isEmpty ? L10n.text("Connect a Device") : L10n.text("Pair Another Device"))
             PairingCard()
         }
     }
@@ -189,13 +189,13 @@ struct MenuPanel: View {
             Button {
                 SettingsWindowController.show()
             } label: {
-                MenuRowLabel(title: "Settings…", symbol: "gearshape", shortcut: "⌘,")
+                MenuRowLabel(title: L10n.text("Settings…"), symbol: "gearshape", shortcut: "⌘,")
             }
             .keyboardShortcut(",")
             Button {
                 NSApp.terminate(nil)
             } label: {
-                MenuRowLabel(title: "Quit CmdPalm", symbol: "power", shortcut: "⌘Q")
+                MenuRowLabel(title: L10n.text("Quit CmdPalm"), symbol: "power", shortcut: "⌘Q")
             }
             .keyboardShortcut("q")
         }
@@ -231,19 +231,19 @@ struct MenuSections<Content: View>: View {
 }
 
 extension DeviceDataIssue {
-    var title: String {
+    @MainActor var title: String {
         switch self {
-        case .notSaved: "Device access changes couldn’t be saved"
-        case .settingsUnread: "Some phone settings can’t be opened"
-        case .filesLeft: "Some old device files couldn’t be cleaned up"
+        case .notSaved: L10n.text("Device access changes couldn’t be saved")
+        case .settingsUnread: L10n.text("Some phone settings can’t be opened")
+        case .filesLeft: L10n.text("Some old device files couldn’t be cleaned up")
         }
     }
 
-    var message: String {
+    @MainActor var message: String {
         switch self {
-        case .notSaved: "Access is blocked for now, but it could come back when CmdPalm reopens. Keep CmdPalm open and make sure this Mac has free disk space. CmdPalm keeps trying to save the change."
-        case .settingsUnread: "CmdPalm can’t open settings it keeps for your devices in its folder in Library → Application Support. It won’t replace them, so changes made on those devices aren’t backed up here for now. Files of removed devices may also still be there. Fix the permissions of the folder and its files, and CmdPalm carries on by itself."
-        case .filesLeft: "CmdPalm can’t fully read or change its folder in Library → Application Support, so files kept for removed devices may still be there. Those devices can’t reconnect. Fix the folder’s permissions and CmdPalm finishes on its own, even after you reopen it."
+        case .notSaved: L10n.text("Access is blocked for now, but it could come back when CmdPalm reopens. Keep CmdPalm open and make sure this Mac has free disk space. CmdPalm keeps trying to save the change.")
+        case .settingsUnread: L10n.text("CmdPalm can’t open settings it keeps for your devices in its folder in Library → Application Support. It won’t replace them, so changes made on those devices aren’t backed up here for now. Files of removed devices may also still be there. Fix the permissions of the folder and its files, and CmdPalm carries on by itself.")
+        case .filesLeft: L10n.text("CmdPalm can’t fully read or change its folder in Library → Application Support, so files kept for removed devices may still be there. Those devices can’t reconnect. Fix the folder’s permissions and CmdPalm finishes on its own, even after you reopen it.")
         }
     }
 }

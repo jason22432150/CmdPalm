@@ -4,6 +4,7 @@
 
 import { defineAsyncComponent, defineComponent, h, onBeforeUnmount, onMounted, ref, watch, type Component } from 'vue'
 import { state } from './connection'
+import { t } from './i18n'
 
 const KEY = 'cmdpalm.reloadedAt'
 const VERSION_KEY = 'cmdpalm.reloadedFor'
@@ -70,7 +71,7 @@ export function lazy(loader: () => Promise<Component | { default: Component }>) 
     setup() {
       return () =>
         h('div', { class: 'flex h-full flex-col items-center justify-center gap-3 px-6 text-center text-muted' }, [
-          h('p', { class: 'text-[14px]' }, 'Couldn’t load this view while the Mac was unreachable.'),
+          h('p', { class: 'text-[14px]' }, t('Couldn’t load this view while the Mac was unreachable.')),
           h(
             'button',
             {
@@ -78,7 +79,7 @@ export function lazy(loader: () => Promise<Component | { default: Component }>) 
               class: 'h-9 rounded-full bg-surface-3 px-4 text-[13px] font-medium text-text',
               onClick: bump,
             },
-            'Try again',
+            t('Try again'),
           ),
         ])
     },

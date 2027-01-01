@@ -193,6 +193,7 @@ describe('service worker offline and update caching', () => {
       '/offline.html': '<!doctype html><h1>Offline</h1>',
       '/icon.svg': '<svg></svg>',
       '/manifest.webmanifest': '{}',
+      '/manifest.zh-Hant-TW.webmanifest': '{"lang":"zh-Hant-TW","id":"/"}',
       '/voice-worklet.js': '// worklet',
       '/assets/index-v1.js': 'console.log("v1")',
       '/assets/index-v1.css': 'body{}',
@@ -219,6 +220,8 @@ describe('service worker offline and update caching', () => {
     // While reconnecting offline, unvisited lazy tabs (DeckView, KeyboardView)
     // resolve from precache instead of failing!
     online = false
+    const manifest = await sw.dispatchFetch('/manifest.zh-Hant-TW.webmanifest')
+    expect(await manifest.response.json()).toEqual({ lang: 'zh-Hant-TW', id: '/' })
     const lazyDeck = await sw.dispatchFetch('/assets/DeckView-v1.js')
     expect(await lazyDeck.response.text()).toBe('export default "deck-v1"')
 

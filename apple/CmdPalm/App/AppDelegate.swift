@@ -50,7 +50,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         if defaults.bool(forKey: "debugMenuPanel") {
             let window = NSWindow(contentViewController: NSHostingController(rootView: MenuPanel().appEnvironment()))
-            window.title = "Menu Panel"
+            window.title = L10n.text("Menu Panel")
             window.styleMask.remove(.resizable)
             window.isReleasedWhenClosed = false
             window.center()

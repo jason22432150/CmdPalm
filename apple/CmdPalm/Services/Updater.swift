@@ -74,8 +74,9 @@ final class Updater: NSObject {
     func checkForUpdates() {
         guard isConfigured else {
             let alert = NSAlert()
-            alert.messageText = "Updates aren’t available in this build"
-            alert.informativeText = "This copy of CmdPalm was built locally without an update feed. Install a release from GitHub or Homebrew to get automatic updates."
+            alert.messageText = L10n.text("Updates aren’t available in this build")
+            alert.informativeText = L10n.text("This copy of CmdPalm was built locally without an update feed. Install a release from GitHub or Homebrew to get automatic updates.")
+            alert.addButton(withTitle: L10n.text("OK"))
             _ = AppActivation.shared.present { alert.runModal() }
             return
         }

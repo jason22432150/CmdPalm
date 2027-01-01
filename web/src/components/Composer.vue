@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { translateServerMessage } from '@/lib/i18nServer'
+import { t } from '@/lib/i18n'
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ClipboardPaste, CornerDownLeft, Delete, Eraser, Mic, Send, Square } from '@lucide/vue'
 import { computed, onBeforeUnmount, onDeactivated, ref, watch } from 'vue'
 import { caretRevision, state } from '@/lib/connection'
@@ -240,7 +242,7 @@ defineExpose({ focus: () => field.value?.focus() })
         role="button"
         class="key relative grid min-w-0 flex-1 touch-none place-items-center rounded-[9px] bg-key text-muted active:bg-key-down"
         tabindex="0"
-        :aria-label="key.label"
+        :aria-label="t('main.' + key.label)"
         @pointerdown="down(key.code, $event)"
         @pointerup="up"
         @pointercancel="up"
@@ -256,11 +258,11 @@ defineExpose({ focus: () => field.value?.focus() })
     </div>
 
     <div class="rounded-2xl border border-line bg-surface-2 focus-within:border-accent/60">
-      <p v-if="reviewDraft" role="status" class="px-3 pt-2.5 text-[13px] text-muted">Live paused. Send or clear this draft to resume.</p>
+      <p v-if="reviewDraft" role="status" class="px-3 pt-2.5 text-[13px] text-muted">{{ t('main.Live paused. Send or clear this draft to resume.') }}</p>
       <div v-if="micOn || voice.error" class="flex items-center gap-2 px-3 pt-2.5 text-[13px]" role="status">
         <span v-if="voice.active" class="size-2 shrink-0 rounded-full bg-bad" :style="{ transform: `scale(${1 + voice.level * 2.5})` }" />
-        <span v-if="voice.error" class="text-bad">{{ voice.error }}</span>
-        <span v-else class="truncate text-muted">{{ voice.starting ? 'Opening microphone…' : voice.partial || 'Listening…' }}</span>
+        <span v-if="voice.error" class="text-bad">{{ translateServerMessage(voice.error) }}</span>
+        <span v-else class="truncate text-muted">{{ voice.starting ? t('main.Opening microphone…') : voice.partial || t('main.Listening…') }}</span>
       </div>
       <textarea
         ref="field"
@@ -271,9 +273,9 @@ defineExpose({ focus: () => field.value?.focus() })
         autocapitalize="sentences"
         autocomplete="off"
         spellcheck="true"
-        :placeholder="live ? 'Type directly on the Mac' : 'Type, then send to the Mac'"
+        :placeholder="live ? t('main.Type directly on the Mac') : t('main.Type, then send to the Mac')"
         class="block max-h-40 min-h-16 w-full resize-none bg-transparent px-3 py-2.5 text-[16px] leading-snug outline-none placeholder:text-faint"
-        aria-label="Text to type on the Mac"
+        :aria-label="t('main.Text to type on the Mac')"
         @input="syncLive"
         @beforeinput="onBeforeInput"
         @keydown="onKeydown"
@@ -289,19 +291,19 @@ defineExpose({ focus: () => field.value?.focus() })
           :aria-pressed="live"
           @click="toggleLive"
         >
-          Live
+          {{ t('main.Live') }}
         </button>
         <button
           v-if="canPaste"
           type="button"
           class="grid size-8 place-items-center rounded-full text-muted"
-          aria-label="Paste the phone clipboard on the Mac"
+          :aria-label="t('main.Paste the phone clipboard on the Mac')"
           :disabled="!canType"
           @click="pasteFromPhone"
         >
           <ClipboardPaste :size="17" />
         </button>
-        <button v-if="text || reviewDraft" type="button" class="grid size-8 place-items-center rounded-full text-muted" aria-label="Clear the field (keeps the Mac’s text)" @click="reset">
+        <button v-if="text || reviewDraft" type="button" class="grid size-8 place-items-center rounded-full text-muted" :aria-label="t('main.Clear the field (keeps the Mac’s text)')" @click="reset">
           <Eraser :size="17" />
         </button>
         <span class="flex-1" />
@@ -310,7 +312,7 @@ defineExpose({ focus: () => field.value?.focus() })
           type="button"
           class="grid size-9 place-items-center rounded-full transition-colors"
           :class="micOn ? 'bg-bad text-white' : 'bg-surface-3 text-text'"
-          :aria-label="micOn ? 'Stop dictation' : 'Dictate'"
+          :aria-label="micOn ? t('main.Stop dictation') : t('main.Dictate')"
           @click="toggleVoice"
         >
           <Square v-if="micOn" :size="14" fill="currentColor" />
@@ -321,7 +323,7 @@ defineExpose({ focus: () => field.value?.focus() })
           type="button"
           class="grid size-9 place-items-center rounded-full bg-accent text-accent-text disabled:opacity-40"
           :disabled="!text || !canType"
-          aria-label="Type on the Mac"
+          :aria-label="t('main.Type on the Mac')"
           @click="submit()"
         >
           <Send :size="17" />

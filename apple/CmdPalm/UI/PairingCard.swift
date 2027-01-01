@@ -11,7 +11,7 @@ struct PairingCard: View {
                     .frame(height: qrSize)
             } else if let pairing = host.pairing, host.isRunning {
                 QRCodeView(text: pairing.link, size: qrSize)
-                Text("Scan with your phone’s camera")
+                Text(L10n.text("Scan with your phone’s camera"))
                     .font(.callout)
                     .foregroundStyle(.secondary)
                 VStack(spacing: 0) {
@@ -42,7 +42,7 @@ private struct PinRow: View {
     var body: some View {
         HStack(spacing: 8) {
             VStack(alignment: .leading, spacing: 1) {
-                Text("Or enter this PIN")
+                Text(L10n.text("Or enter this PIN"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 Text(Self.format(pin))
@@ -52,7 +52,7 @@ private struct PinRow: View {
             // Not on the selectable text itself: on macOS 27, reading that
             // label recursed until the app ran out of stack.
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("PIN \(pin.map(String.init).joined(separator: " "))")
+            .accessibilityLabel(L10n.text("PIN %@", String(describing: pin.map(String.init).joined(separator: " "))))
             .accessibilityAddTraits(.isStaticText)
             Spacer(minLength: 8)
             countdown
@@ -61,8 +61,8 @@ private struct PinRow: View {
                     .fontWeight(.medium)
             }
             .buttonStyle(.borderless)
-            .help("Make a new QR code and PIN")
-            .accessibilityLabel("New QR code and PIN")
+            .help(L10n.text("Make a new QR code and PIN"))
+            .accessibilityLabel(L10n.text("New QR code and PIN"))
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
@@ -77,7 +77,7 @@ private struct PinRow: View {
             .font(.caption.monospacedDigit())
             .foregroundStyle(.secondary)
             .frame(minWidth: 32, alignment: .trailing)
-            .help("The QR code and PIN change when this reaches zero.")
+            .help(L10n.text("The QR code and PIN change when this reaches zero."))
     }
 
     static func format(_ pin: String) -> String {
@@ -200,8 +200,8 @@ struct AddressRow: View {
                     .foregroundStyle(copied ? AnyShapeStyle(.green) : AnyShapeStyle(.secondary))
             }
             .buttonStyle(.borderless)
-            .help("Copy address")
-            .accessibilityLabel(copied ? "Copied" : "Copy address")
+            .help(L10n.text("Copy address"))
+            .accessibilityLabel(copied ? L10n.text("Copied") : L10n.text("Copy address"))
         }
     }
 }
@@ -234,14 +234,14 @@ struct LinkAddressPicker: View {
     }
 
     private var title: some View {
-        Text("QR link uses")
+        Text(L10n.text("QR link uses"))
             .font(.caption.weight(.medium))
             .foregroundStyle(.secondary)
             .fixedSize()
     }
 
     private func picker(_ selection: Binding<Preferences.LinkAddress>) -> some View {
-        Picker("Address in the QR code", selection: selection) {
+        Picker(L10n.text("Address in the QR code"), selection: selection) {
             ForEach(options) { option in
                 Text(option.title).tag(option)
             }
@@ -263,11 +263,11 @@ struct LinkAddressPicker: View {
     private var hint: String {
         switch preferences.linkAddress {
         case .hostName:
-            "Some Android phones can’t open .local names. If scanning doesn’t open CmdPalm, choose IP Address."
+            L10n.text("Some Android phones can’t open .local names. If scanning doesn’t open CmdPalm, choose IP Address.")
         case .ipAddress:
-            "The IP address can change when this Mac rejoins the network. Mac Name keeps working."
+            L10n.text("The IP address can change when this Mac rejoins the network. Mac Name keeps working.")
         case .custom:
-            "Change the custom address in Settings → Phone Setup."
+            L10n.text("Change the custom address in Settings → Phone Setup.")
         }
     }
 }
@@ -290,9 +290,9 @@ private struct NoNetworkPlaceholder: View {
                 .symbolRenderingMode(.hierarchical)
                 .font(.title)
                 .foregroundStyle(.secondary)
-            Text("Not connected to a network")
+            Text(L10n.text("Not connected to a network"))
                 .font(.headline)
-            Text("Connect this Mac to Wi-Fi or Ethernet, and the QR code appears here.")
+            Text(L10n.text("Connect this Mac to Wi-Fi or Ethernet, and the QR code appears here."))
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
@@ -310,28 +310,28 @@ struct ServerStatusPlaceholder: View {
             switch host.status {
             case .starting:
                 ProgressView().controlSize(.small)
-                Text("Starting…").foregroundStyle(.secondary)
+                Text(L10n.text("Starting…")).foregroundStyle(.secondary)
             case let .failed(message):
                 Image(systemName: "exclamationmark.triangle.fill")
                     .symbolRenderingMode(.hierarchical)
                     .font(.title)
                     .foregroundStyle(.orange)
-                Text("CmdPalm couldn’t start")
+                Text(L10n.text("CmdPalm couldn’t start"))
                     .font(.headline)
-                Text(message)
+                Text(L10n.diagnostic(message))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
-                Button("Try Again") { host.restart() }
+                Button(L10n.text("Try Again")) { host.restart() }
                     .controlSize(.small)
             case .stopped, .running:
                 Image(systemName: "pause.circle")
                     .symbolRenderingMode(.hierarchical)
                     .font(.title)
                     .foregroundStyle(.secondary)
-                Text("Not accepting connections").foregroundStyle(.secondary)
-                Button("Start") { host.start() }
+                Text(L10n.text("Not accepting connections")).foregroundStyle(.secondary)
+                Button(L10n.text("Start")) { host.start() }
                     .controlSize(.small)
             }
         }

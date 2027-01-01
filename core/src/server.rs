@@ -764,7 +764,7 @@ async fn route(shared: &Arc<Shared>, request: &Request, secure: bool) -> Respons
             Response::new(200, "application/json", body.to_string().into_bytes()).header("Cache-Control", "no-store")
         }
         "/api/icon" => icon(shared, request).await,
-        "/manifest.webmanifest" => app_manifest(&shared.config(), request).await,
+        "/manifest.webmanifest" | "/manifest.zh-Hant-TW.webmanifest" => app_manifest(&shared.config(), request).await,
         "/cmdpalm.crt" => {
             let der = shared.tls.read().unwrap_or_else(|p| p.into_inner()).as_ref().map(|id| id.ca_der.clone());
             match der {
@@ -779,7 +779,15 @@ async fn route(shared: &Arc<Shared>, request: &Request, secure: bool) -> Respons
 }
 
 async fn app_manifest(config: &crate::api::HostConfig, request: &Request) -> Response {
-    let path = Path::new(&config.web_root).join("manifest.webmanifest");
+    // Only the two known manifest resources are eligible for Mac name injection.
+    // Their app identity and configured label are identical, while locale-specific
+    // descriptions and ETags remain independent.
+    let file_name = match request.path.as_str() {
+        "/manifest.webmanifest" => "manifest.webmanifest",
+        "/manifest.zh-Hant-TW.webmanifest" => "manifest.zh-Hant-TW.webmanifest",
+        _ => return Response::text(404, "Not found"),
+    };
+    let path = Path::new(&config.web_root).join(file_name);
     let Ok(file) = tokio::fs::read(&path).await else {
         return Response::text(404, "Not found");
     };

@@ -1,4 +1,5 @@
 import { comboLabel, type LabelMap } from './keys'
+import { t } from './i18n'
 import type { Action, AppOp, MediaKey, MouseButton, SystemAction } from './protocol'
 
 export interface Meta {
@@ -121,34 +122,34 @@ function mouseLabel(button: MouseButton, clicks: number): string {
 }
 
 export function describe(action: Action | null, labels: LabelMap, apps?: Map<string, string>, style: 'full' | 'short' = 'full'): string {
-  if (!action) return 'Nothing'
+  if (!action) return t('Nothing')
   switch (action.kind) {
     case 'keys':
       return comboLabel(action.code, action.mods, labels)
     case 'system':
-      return own(SYSTEM, action.name)?.label ?? action.name
+      return t(own(SYSTEM, action.name)?.label ?? action.name)
     case 'media':
-      return own(MEDIA, action.key)?.label ?? action.key
+      return t(own(MEDIA, action.key)?.label ?? action.key)
     case 'app': {
       const name = apps?.get(action.id) ?? (action.id.split('.').pop() || 'app')
       if (style === 'short' && action.op !== 'quit' && action.op !== 'hide') return name
-      return `${own(APP_OPS, action.op ?? 'toggle') ?? 'Show or hide'} ${name}`
+      return t('action.app', { verb: t(own(APP_OPS, action.op ?? 'toggle') ?? 'Show or hide'), name })
     }
     case 'text':
-      return action.text ? `Type “${action.text.length > 18 ? `${action.text.slice(0, 18)}…` : action.text}”` : 'Type text'
+      return action.text ? t('action.type', { text: action.text.length > 18 ? `${action.text.slice(0, 18)}…` : action.text }) : t('Type text')
     case 'url':
       return action.url.replace(/^https?:\/\//, '')
     case 'shortcut':
       if (style === 'short' && action.name) return action.name
-      return action.name ? `Shortcut “${action.name}”` : 'Run Shortcut'
+      return action.name ? t('action.shortcut', { name: action.name }) : t('Run Shortcut')
     case 'mouse':
-      return mouseLabel(action.button, action.clicks ?? 1)
+      return t(mouseLabel(action.button, action.clicks ?? 1))
     case 'sequence':
-      return `${action.steps.length} step${action.steps.length === 1 ? '' : 's'}`
+      return t(action.steps.length === 1 ? 'action.step' : 'action.steps', { count: action.steps.length })
     case 'delay':
-      return `Wait ${action.ms} ms`
+      return t('action.delay', { ms: action.ms })
     case 'shell':
-      return action.command ? `$ ${action.command}` : 'Shell command'
+      return action.command ? `$ ${action.command}` : t('Shell command')
   }
 }
 

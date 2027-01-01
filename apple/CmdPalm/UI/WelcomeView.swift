@@ -26,6 +26,9 @@ struct WelcomeView: View {
             .transition(.asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity), removal: .opacity))
             .id(step)
 
+            InterfaceLanguagePicker()
+                .frame(maxWidth: 260)
+                .padding(.top, 10)
             footer
                 .padding(20)
         }
@@ -39,18 +42,18 @@ struct WelcomeView: View {
             Image(nsImage: NSApp.applicationIconImage)
                 .resizable()
                 .frame(width: 96, height: 96)
-            Text("Welcome to CmdPalm")
+            Text(L10n.text("Welcome to CmdPalm"))
                 .font(.largeTitle.bold())
-            Text("See and control this Mac from your phone or iPad. Screen mirroring, trackpad, keyboard and Deck, with nothing to install on your phone.")
+            Text(L10n.text("See and control this Mac from your phone or iPad. Screen mirroring, trackpad, keyboard and Deck, with nothing to install on your phone."))
                 .font(.title3)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
             VStack(alignment: .leading, spacing: 12) {
-                Feature(symbol: "display", title: "Display", detail: "View a Mac display above a trackpad or keyboard.")
-                Feature(symbol: "hand.point.up.left", title: "Trackpad", detail: "Click, drag, scroll and pinch with familiar gestures.")
-                Feature(symbol: "keyboard", title: "Keyboard", detail: "Type, dictate and press any shortcut, with modifiers that stick.")
-                Feature(symbol: "square.grid.3x2", title: "Deck", detail: "Buttons for apps, shortcuts, media and text snippets.")
+                Feature(symbol: "display", title: L10n.text("Display"), detail: L10n.text("View a Mac display above a trackpad or keyboard."))
+                Feature(symbol: "hand.point.up.left", title: L10n.text("Trackpad"), detail: L10n.text("Click, drag, scroll and pinch with familiar gestures."))
+                Feature(symbol: "keyboard", title: L10n.text("Keyboard"), detail: L10n.text("Type, dictate and press any shortcut, with modifiers that stick."))
+                Feature(symbol: "square.grid.3x2", title: L10n.text("Deck"), detail: L10n.text("Buttons for apps, shortcuts, media and text snippets."))
             }
             .padding(.top, 6)
         }
@@ -62,23 +65,23 @@ struct WelcomeView: View {
                 .font(.system(size: 56))
                 .foregroundStyle(permissions.canControl ? .green : .orange)
                 .contentTransition(.symbolEffect(.replace))
-            Text(permissions.canControl ? "CmdPalm can control this Mac" : "Allow CmdPalm to control this Mac")
+            Text(permissions.canControl ? L10n.text("CmdPalm can control this Mac") : L10n.text("Allow CmdPalm to control this Mac"))
                 .font(.title.bold())
                 .multilineTextAlignment(.center)
-            Text("macOS asks before any app moves the pointer or types. CmdPalm only does this for devices you pair.")
+            Text(L10n.text("macOS asks before any app moves the pointer or types. CmdPalm only does this for devices you pair."))
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
             if !permissions.canControl {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("1. Click Open System Settings.")
-                    Text("2. Turn on CmdPalm under Accessibility. You may need to enter your password.")
-                    Text("3. Come back here. This page updates by itself.")
+                    Text(L10n.text("1. Click Open System Settings."))
+                    Text(L10n.text("2. Turn on CmdPalm under Accessibility. You may need to enter your password."))
+                    Text(L10n.text("3. Come back here. This page updates by itself."))
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(14)
                 .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                Button("Open System Settings") { permissions.requestControl() }
+                Button(L10n.text("Open System Settings")) { permissions.requestControl() }
                     .buttonStyle(.borderedProminent)
                     .controlSize(.large)
             }
@@ -91,24 +94,24 @@ struct WelcomeView: View {
                 .font(.system(size: 56))
                 .foregroundStyle(permissions.canView ? .green : .orange)
                 .contentTransition(.symbolEffect(.replace))
-            Text(permissions.canView ? "Screen Recording is allowed" : "Set up Display")
+            Text(permissions.canView ? L10n.text("Screen Recording is allowed") : L10n.text("Set up Display"))
                 .font(.title.bold())
                 .multilineTextAlignment(.center)
-            Text("Screen Recording permission lets Display show this Mac’s screen on your phone. You can set this up later in Settings → General → Display.")
+            Text(L10n.text("Screen Recording permission lets Display show this Mac’s screen on your phone. You can set this up later in Settings → General → Display."))
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
             if !permissions.canView {
-                Text("Turn on CmdPalm in System Settings → Privacy & Security → Screen & System Audio Recording. Come back here, or reopen CmdPalm if macOS asks.")
+                Text(L10n.text("Turn on CmdPalm in System Settings → Privacy & Security → Screen & System Audio Recording. Come back here, or reopen CmdPalm if macOS asks."))
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(14)
                     .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                     .fixedSize(horizontal: false, vertical: true)
-                Button("Allow Screen Recording…") { permissions.requestViewing() }
+                Button(L10n.text("Allow Screen Recording…")) { permissions.requestViewing() }
                     .buttonStyle(.borderedProminent)
                     .controlSize(.large)
             }
-            Text("To start viewing, enable Allow screen mirroring in General and grant your phone screen access in Devices. CmdPalm saves no screen recordings.")
+            Text(L10n.text("To start viewing, enable Allow screen mirroring in General and grant your phone screen access in Devices. CmdPalm saves no screen recordings."))
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
@@ -122,17 +125,17 @@ struct WelcomeView: View {
                 Image(systemName: "checkmark.circle.fill")
                     .font(.system(size: 56))
                     .foregroundStyle(.green)
-                Text("\(name) is connected")
+                Text(L10n.text("%@ is connected", String(describing: name)))
                     .font(.title.bold())
                     .multilineTextAlignment(.center)
-                Text("Tip: add CmdPalm to the phone’s Home Screen (Share → Add to Home Screen on iPhone, or the browser menu on Android) to open it like an app. CmdPalm lives in the menu bar; click its icon to pair more devices.")
+                Text(L10n.text("Tip: add CmdPalm to the phone’s Home Screen (Share → Add to Home Screen on iPhone, or the browser menu on Android) to open it like an app. CmdPalm lives in the menu bar; click its icon to pair more devices."))
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
             } else {
-                Text("Connect your phone")
+                Text(L10n.text("Connect your phone"))
                     .font(.title.bold())
-                Text("Join the same Wi-Fi as this Mac, then scan the code with the phone’s camera.")
+                Text(L10n.text("Join the same Wi-Fi as this Mac, then scan the code with the phone’s camera."))
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
@@ -154,7 +157,7 @@ struct WelcomeView: View {
             .accessibilityHidden(true)
             Spacer()
             if step != .intro {
-                Button("Back") { step = Step(rawValue: step.rawValue - 1) ?? .intro }
+                Button(L10n.text("Back")) { step = Step(rawValue: step.rawValue - 1) ?? .intro }
             }
             Button(primaryTitle, action: advance)
                 .keyboardShortcut(.defaultAction)
@@ -165,10 +168,10 @@ struct WelcomeView: View {
 
     private var primaryTitle: String {
         switch step {
-        case .intro: "Get Started"
-        case .permission: permissions.canControl ? "Continue" : "Later"
-        case .screenRecording: permissions.canView ? "Continue" : "Skip for Now"
-        case .connect: host.lastPaired != pairedAtStart && host.lastPaired != nil ? "Done" : "Finish"
+        case .intro: L10n.text("Get Started")
+        case .permission: permissions.canControl ? L10n.text("Continue") : L10n.text("Later")
+        case .screenRecording: permissions.canView ? L10n.text("Continue") : L10n.text("Skip for Now")
+        case .connect: host.lastPaired != pairedAtStart && host.lastPaired != nil ? L10n.text("Done") : L10n.text("Finish")
         }
     }
 

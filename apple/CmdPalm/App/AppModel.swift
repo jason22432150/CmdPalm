@@ -18,7 +18,8 @@ final class AppModel {
 
 extension View {
     func appEnvironment(_ model: AppModel = .shared) -> some View {
-        environment(model.host)
+        LocalizedRoot(content: self)
+            .environment(model.host)
             .environment(model.preferences)
             .environment(model.permissions)
             .environment(model.updater)

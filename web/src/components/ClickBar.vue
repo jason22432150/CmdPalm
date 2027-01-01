@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/lib/i18n'
 import { onBeforeUnmount, onDeactivated, ref } from 'vue'
 import { haptic, holdPointer } from '@/lib/haptics'
 import { onPageHidden } from '@/lib/heldPointers'
@@ -55,7 +56,7 @@ function onClick(button: MouseButton, event: MouseEvent) {
       class="grid touch-none place-items-center rounded-2xl border border-line text-[13px] font-medium text-muted transition-colors"
       :class="held[button] != null ? 'bg-key-down text-text' : 'bg-pad'"
       tabindex="0"
-      :aria-label="`${button} mouse button`"
+      :aria-label="button === 'left' ? t('main.left mouse button') : t('main.right mouse button')"
       @pointerdown="down(button, $event)"
       @pointerup="up(button, $event)"
       @pointercancel="up(button, $event)"
@@ -65,7 +66,7 @@ function onClick(button: MouseButton, event: MouseEvent) {
       @keydown.space.prevent="click(button)"
       @contextmenu.prevent
     >
-      <span>{{ button === 'left' ? 'Click' : 'Right-click' }}</span>
+      <span>{{ button === 'left' ? t('main.Click') : t('main.Right-click') }}</span>
       <HapticSwitch />
     </label>
   </div>

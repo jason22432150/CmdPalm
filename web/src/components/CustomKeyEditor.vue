@@ -1,9 +1,10 @@
 <script setup lang="ts">
+import { t } from '@/lib/i18n'
 import { Minus, Plus, Trash2 } from '@lucide/vue'
 import { computed, ref } from 'vue'
 import { MEDIA } from '@/lib/actions'
 import { labels } from '@/lib/connection'
-import { actionLabel, fits, LIMITS, type CustomAction, type CustomKey, type CustomKeyboard } from '@/lib/customKeyboards'
+import { actionLabel, displayBoardKeyLabel, fits, LIMITS, type CustomAction, type CustomKey, type CustomKeyboard } from '@/lib/customKeyboards'
 import { Key, MOD_ORDER, RIGHT_MODS } from '@/lib/keys'
 import type { MediaKey, MouseButton } from '@/lib/protocol'
 import { symbol } from '@/lib/symbols'
@@ -15,6 +16,12 @@ const props = defineProps<{ board: CustomKeyboard; keyDef: CustomKey; isNew: boo
 const emit = defineEmits<{ save: [key: CustomKey]; remove: []; close: [] }>()
 
 const draft = ref<CustomKey>(JSON.parse(JSON.stringify(props.keyDef)) as CustomKey)
+const labelEdited = ref(false)
+const displayLabel = computed(() => labelEdited.value ? draft.value.label : displayBoardKeyLabel(props.board, draft.value))
+function editLabel(event: Event) {
+  labelEdited.value = true
+  draft.value.label = (event.target as HTMLInputElement).value
+}
 
 type Kind = CustomAction['kind']
 const kind = computed<Kind>({
@@ -47,7 +54,7 @@ const mouseButtons: { value: MouseButton; label: string }[] = [
 ]
 
 const room = computed(() => fits(props.board, draft.value, draft.value.id))
-const preview = computed(() => draft.value.label?.trim() || actionLabel(draft.value.action, labels.value))
+const preview = computed(() => displayLabel.value?.trim() || actionLabel(draft.value.action, labels.value))
 
 function grow(axis: 'w' | 'h', by: number) {
   const max = axis === 'w' ? props.board.cols - draft.value.x : props.board.rows - draft.value.y
@@ -57,15 +64,17 @@ function grow(axis: 'w' | 'h', by: number) {
 function save() {
   if (!room.value) return
   const key = draft.value
-  const label = key.label?.trim().slice(0, LIMITS.label)
-  if (label) key.label = label
-  else delete key.label
+  if (labelEdited.value) {
+    const label = key.label?.trim().slice(0, LIMITS.label)
+    if (label) key.label = label
+    else delete key.label
+  }
   emit('save', key)
 }
 </script>
 
 <template>
-  <Sheet :title="isNew ? 'New key' : 'Edit key'" full @close="emit('close')">
+  <Sheet :title="isNew ? t('editor.New key') : t('editor.Edit key')" full @close="emit('close')">
     <template #actions>
       <button
         type="button"
@@ -73,7 +82,7 @@ function save() {
         :disabled="!room"
         @click="save"
       >
-        {{ isNew ? 'Add' : 'Save' }}
+        {{ isNew ? t('editor.Add') : t('editor.Save') }}
       </button>
     </template>
 
@@ -82,9 +91,10 @@ function save() {
         {{ preview }}
       </div>
       <label class="min-w-0 flex-1">
-        <span class="text-[13px] text-muted">Label (optional)</span>
+        <span class="text-[13px] text-muted">{{ t('editor.Label (optional)') }}</span>
         <input
-          v-model="draft.label"
+          :value="displayLabel"
+          @input="editLabel"
           :maxlength="LIMITS.label"
           autocomplete="off"
           :placeholder="actionLabel(draft.action, labels)"
@@ -94,20 +104,20 @@ function save() {
     </div>
 
     <section class="border-t border-line py-4">
-      <h3 class="mb-1 text-[13px] font-medium tracking-wide text-muted uppercase">Sends</h3>
+      <h3 class="mb-1 text-[13px] font-medium tracking-wide text-muted uppercase">{{ t('editor.Sends') }}</h3>
       <Segmented
         v-model="kind"
         :options="[
-          { value: 'key', label: 'Key' },
-          { value: 'mod', label: 'Modifier' },
-          { value: 'media', label: 'Media' },
-          { value: 'mouse', label: 'Mouse' },
+          { value: 'key', label: t('editor.Key') },
+          { value: 'mod', label: t('editor.Modifier') },
+          { value: 'media', label: t('editor.Media') },
+          { value: 'mouse', label: t('editor.Mouse') },
         ]"
       />
       <div class="mt-2">
         <template v-if="draft.action.kind === 'key'">
           <ShortcutField v-model="shortcut" />
-          <p class="mt-2 text-[13px] text-faint">Held down for as long as you touch it. Turn on modifiers above to send a combination.</p>
+          <p class="mt-2 text-[13px] text-faint">{{ t('editor.Held down for as long as you touch it. Turn on modifiers above to send a combination.') }}</p>
         </template>
 
         <template v-else-if="draft.action.kind === 'mod'">
@@ -118,16 +128,15 @@ function save() {
               type="button"
               class="flex h-12 flex-col items-center justify-center rounded-xl text-[18px] leading-none transition-colors"
               :class="draft.action.mod === m.mod ? 'bg-accent text-accent-text' : 'bg-surface-3 text-muted'"
-              :aria-label="m.name"
+              :aria-label="t(m.name)"
               @click="draft.action = { kind: 'mod', mod: m.mod }"
             >
               {{ m.symbol }}
-              <span v-if="RIGHT_MODS.includes(m)" class="mt-0.5 text-[10px]">right</span>
+              <span v-if="RIGHT_MODS.includes(m)" class="mt-0.5 text-[10px]">{{ t('editor.right') }}</span>
             </button>
           </div>
           <p class="mt-2 text-[13px] text-faint">
-            Pressed on the Mac while you hold it, so it combines with other keys on this keyboard. The bottom row uses the keys on the right side,
-            which some apps treat differently, such as a hyper key set to right ⌘.
+            {{ t('editor.Pressed on the Mac while you hold it, so it combines with other keys on this keyboard. The bottom row uses the keys on the right side, which some apps treat differently, such as a hyper key set to right ⌘.') }}
           </p>
         </template>
 
@@ -141,41 +150,41 @@ function save() {
             @click="draft.action = { kind: 'media', key: media }"
           >
             <component :is="symbol(MEDIA[media].symbol)" :size="16" class="shrink-0" />
-            <span class="truncate">{{ MEDIA[media].label }}</span>
+            <span class="truncate">{{ t(MEDIA[media].label) }}</span>
           </button>
         </div>
 
         <template v-else>
           <Segmented
             :model-value="draft.action.button"
-            :options="mouseButtons"
+            :options="mouseButtons.map(item => ({ ...item, label: t('editor.' + item.label) }))"
             @update:model-value="(button: MouseButton) => (draft.action = { kind: 'mouse', button })"
           />
-          <p class="text-[13px] text-faint">The button stays down while you hold the key, so you can drag on the trackpad.</p>
+          <p class="text-[13px] text-faint">{{ t('editor.The button stays down while you hold the key, so you can drag on the trackpad.') }}</p>
         </template>
       </div>
     </section>
 
     <section class="border-t border-line py-4">
-      <h3 class="mb-2 text-[13px] font-medium tracking-wide text-muted uppercase">Size</h3>
+      <h3 class="mb-2 text-[13px] font-medium tracking-wide text-muted uppercase">{{ t('editor.Size') }}</h3>
       <div class="grid grid-cols-2 gap-3">
         <div v-for="axis in ['w', 'h'] as const" :key="axis" class="flex items-center justify-between rounded-xl bg-surface-2 px-2 py-1.5">
-          <button type="button" class="grid size-9 place-items-center rounded-lg text-muted active:bg-surface-3" :aria-label="`Smaller ${axis === 'w' ? 'width' : 'height'}`" @click="grow(axis, -1)">
+          <button type="button" class="grid size-9 place-items-center rounded-lg text-muted active:bg-surface-3" :aria-label="axis === 'w' ? t('editor.Smaller width') : t('editor.Smaller height')" @click="grow(axis, -1)">
             <Minus :size="17" />
           </button>
-          <span class="text-[14px] tabular-nums">{{ axis === 'w' ? 'Width' : 'Height' }} {{ draft[axis] }}</span>
-          <button type="button" class="grid size-9 place-items-center rounded-lg text-muted active:bg-surface-3" :aria-label="`Larger ${axis === 'w' ? 'width' : 'height'}`" @click="grow(axis, 1)">
+          <span class="text-[14px] tabular-nums">{{ axis === 'w' ? t('editor.Width') : t('editor.Height') }} {{ draft[axis] }}</span>
+          <button type="button" class="grid size-9 place-items-center rounded-lg text-muted active:bg-surface-3" :aria-label="axis === 'w' ? t('editor.Larger width') : t('editor.Larger height')" @click="grow(axis, 1)">
             <Plus :size="17" />
           </button>
         </div>
       </div>
-      <p v-if="!room" class="mt-2 text-[13px] text-bad">Another key is in the way. Make this key smaller, or move the other key first.</p>
-      <p v-else class="mt-2 text-[13px] text-faint">To move a key, drag it on the keyboard while editing.</p>
+      <p v-if="!room" class="mt-2 text-[13px] text-bad">{{ t('editor.Another key is in the way. Make this key smaller, or move the other key first.') }}</p>
+      <p v-else class="mt-2 text-[13px] text-faint">{{ t('editor.To move a key, drag it on the keyboard while editing.') }}</p>
     </section>
 
     <section v-if="!isNew" class="border-t border-line pt-4">
       <button type="button" class="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-surface-2 text-[14px] text-bad" @click="emit('remove')">
-        <Trash2 :size="16" /> Delete key
+        <Trash2 :size="16" /> {{ t('editor.Delete key') }}
       </button>
     </section>
   </Sheet>

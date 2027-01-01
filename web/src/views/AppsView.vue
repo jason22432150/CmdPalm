@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { translateServerMessage } from '@/lib/i18nServer'
+import { t } from '@/lib/i18n'
 import { ChevronLeft, EyeOff, LoaderCircle, Monitor, Power, RefreshCw, Search, SquarePlus, SquareArrowOutUpRight } from '@lucide/vue'
 import { computed, onBeforeUnmount, onDeactivated, ref, watch } from 'vue'
 import AppIcon from '@/components/AppIcon.vue'
@@ -18,12 +20,12 @@ const menuId = ref<string>()
 const menu = computed(() => menuId.value ? state.apps.find(app => app.id === menuId.value) : undefined)
 const destination = ref<{ id: number; displays?: DisplayInfo[]; currentDisplayId?: string; message?: string; moving?: boolean } | null>(null)
 const moveUnavailable = computed(() => {
-  if (state.status !== 'connected') return 'Waiting to reconnect to the Mac.'
-  if (state.paused) return 'Resume control from the CmdPalm menu on the Mac.'
-  if (!state.features.windowMoves) return 'Update CmdPalm on the Mac to move windows.'
-  if (!state.features.permission) return 'Allow CmdPalm in System Settings → Privacy & Security → Accessibility on the Mac.'
-  if (!menu.value?.running) return 'Open the app on the Mac, then try again.'
-  if (menu.value.hidden) return 'Choose App actions → Bring to front, then try again.'
+  if (state.status !== 'connected') return t('main.Waiting to reconnect to the Mac.')
+  if (state.paused) return t('main.Resume control from the CmdPalm menu on the Mac.')
+  if (!state.features.windowMoves) return t('main.Update CmdPalm on the Mac to move windows.')
+  if (!state.features.permission) return t('main.Allow CmdPalm in System Settings → Privacy & Security → Accessibility on the Mac.')
+  if (!menu.value?.running) return t('main.Open the app on the Mac, then try again.')
+  if (menu.value.hidden) return t('main.Choose App actions → Bring to front, then try again.')
   return ''
 })
 const otherDisplays = computed(() => {
@@ -151,18 +153,18 @@ function onClick(app: AppEntry, event: MouseEvent) {
     <div class="flex flex-col gap-2 px-3 pt-1 pb-2">
       <label class="flex h-10 items-center gap-2 rounded-xl bg-surface-3 px-3 text-muted">
         <Search :size="16" />
-        <input v-model="query" type="search" class="min-w-0 flex-1 bg-transparent text-[16px] text-text outline-none" placeholder="Search apps on the Mac" aria-label="Search apps on the Mac" />
-        <button type="button" class="grid size-7 place-items-center" aria-label="Refresh" @click="loadApps(true)"><RefreshCw :size="15" /></button>
+        <input v-model="query" type="search" class="min-w-0 flex-1 bg-transparent text-[16px] text-text outline-none" :placeholder="t('main.Search apps on the Mac')" :aria-label="t('main.Search apps on the Mac')" />
+        <button type="button" class="grid size-7 place-items-center" :aria-label="t('main.Refresh')" @click="loadApps(true)"><RefreshCw :size="15" /></button>
       </label>
       <Segmented
         v-if="!query"
         v-model="filter"
         class="py-0!"
-        aria-label="Apps to show"
+        :aria-label="t('main.Apps to show')"
         :keyboard-navigation="false"
         :options="[
-          { value: 'running', label: 'Open' },
-          { value: 'all', label: 'All apps' },
+          { value: 'running', label: t('main.Open') },
+          { value: 'all', label: t('main.All apps') },
         ]"
       />
     </div>
@@ -175,7 +177,7 @@ function onClick(app: AppEntry, event: MouseEvent) {
           :key="app.id"
           type="button"
           class="flex flex-col items-center gap-1.5 rounded-2xl p-1.5 transition-transform active:scale-95"
-          :aria-label="`${app.name}${isOpen(app) ? ', open' : ''}${app.active ? ', in front' : ''}`"
+          :aria-label="`${app.name}${isOpen(app) ? t('main., open') : ''}${app.active ? t('main., in front') : ''}`"
           @pointerdown="onDown(app)"
           @pointerup="onUp"
           @pointercancel="onUp"
@@ -192,27 +194,27 @@ function onClick(app: AppEntry, event: MouseEvent) {
         </button>
       </div>
       <div v-if="apps.length === 0" class="py-12 text-center">
-        <p class="text-[15px] text-muted">{{ query ? `No apps match “${query}”.` : 'No apps are open.' }}</p>
-        <button type="button" class="mt-3 min-h-11 rounded-xl bg-surface-2 px-4 text-[14px] font-medium text-accent" @click="query ? (query = '') : (filter = 'all')">{{ query ? 'Clear search' : 'Show all apps' }}</button>
+        <p class="text-[15px] text-muted">{{ query ? t('main.No apps match “{query}”.', { query }) : t('main.No apps are open.') }}</p>
+        <button type="button" class="mt-3 min-h-11 rounded-xl bg-surface-2 px-4 text-[14px] font-medium text-accent" @click="query ? (query = '') : (filter = 'all')">{{ query ? t('main.Clear search') : t('main.Show all apps') }}</button>
       </div>
-      <p v-else class="pt-6 text-center text-[12px] text-faint">Tap to show or hide · Touch and hold for more</p>
+      <p v-else class="pt-6 text-center text-[12px] text-faint">{{ t('main.Tap to show or hide · Touch and hold for more') }}</p>
     </div>
 
-    <Sheet v-if="menu" :title="destination ? `Move ${menu.name} to…` : menu.name" @close="closeMenu">
+    <Sheet v-if="menu" :title="destination ? t('main.Move {name} to…', { name: menu.name }) : menu.name" @close="closeMenu">
       <template v-if="destination && !moveUnavailable" #actions>
         <button
           type="button"
           class="grid size-11 shrink-0 place-items-center rounded-full text-muted disabled:opacity-40"
-          aria-label="Refresh displays"
+          :aria-label="t('main.Refresh displays')"
           :disabled="destination.moving || (!destination.displays && !destination.message)"
           @click="chooseDestination(menu)"
         ><RefreshCw :size="18" /></button>
       </template>
       <div v-if="destination" class="flex flex-col gap-1.5 pb-2">
-        <button type="button" class="menu-row" @click="closeDestinations"><ChevronLeft :size="18" /> App actions</button>
-        <p v-if="moveUnavailable || destination.message" class="px-1 py-2 text-[14px] text-muted" role="status">{{ moveUnavailable || destination.message }}</p>
-        <p v-else-if="!destination.displays" class="px-1 py-2 text-[14px] text-muted" role="status">Finding displays…</p>
-        <p v-else-if="destination.displays.length < 2" class="px-1 py-2 text-[14px] text-muted" role="status">Connect another display to move this window.</p>
+        <button type="button" class="menu-row" @click="closeDestinations"><ChevronLeft :size="18" /> {{ t('main.App actions') }}</button>
+        <p v-if="moveUnavailable || destination.message" class="px-1 py-2 text-[14px] text-muted" role="status">{{ moveUnavailable || translateServerMessage(destination.message || '') }}</p>
+        <p v-else-if="!destination.displays" class="px-1 py-2 text-[14px] text-muted" role="status">{{ t('main.Finding displays…') }}</p>
+        <p v-else-if="destination.displays.length < 2" class="px-1 py-2 text-[14px] text-muted" role="status">{{ t('main.Connect another display to move this window.') }}</p>
         <template v-if="!moveUnavailable && destination.displays && destination.displays.length > 1">
           <button
             v-for="display in otherDisplays"
@@ -223,17 +225,17 @@ function onClick(app: AppEntry, event: MouseEvent) {
             @click="sendWindowMove(display)"
           >
             <Monitor :size="18" class="shrink-0" />
-            <span class="truncate">{{ display.name }}{{ display.main ? ' · Main' : '' }}</span>
+            <span class="truncate">{{ display.name }}{{ display.main ? t('main. · Main') : '' }}</span>
           </button>
-          <p v-if="destination.moving" class="px-1 py-2 text-[14px] text-muted" role="status">Moving window…</p>
+          <p v-if="destination.moving" class="px-1 py-2 text-[14px] text-muted" role="status">{{ t('main.Moving window…') }}</p>
         </template>
       </div>
       <div v-else class="flex flex-col gap-1.5 pb-2">
-        <button type="button" class="menu-row" @click="act(menu, 'open')"><SquareArrowOutUpRight :size="18" /> {{ menu.running ? 'Bring to front' : 'Open' }}</button>
-        <button v-if="menu.running" type="button" class="menu-row" @click="act(menu, 'hide')"><EyeOff :size="18" /> Hide</button>
-        <button v-if="menu.running && state.features.windowMoves" type="button" class="menu-row" @click="chooseDestination(menu)"><Monitor :size="18" /> Move window to display</button>
-        <button type="button" class="menu-row" @click="addToDeck(menu)"><SquarePlus :size="18" /> Add to deck</button>
-        <button v-if="menu.running" type="button" class="menu-row text-bad" @click="act(menu, 'quit')"><Power :size="18" /> Quit</button>
+        <button type="button" class="menu-row" @click="act(menu, 'open')"><SquareArrowOutUpRight :size="18" /> {{ menu.running ? t('main.Bring to front') : t('main.Open') }}</button>
+        <button v-if="menu.running" type="button" class="menu-row" @click="act(menu, 'hide')"><EyeOff :size="18" /> {{ t('main.Hide') }}</button>
+        <button v-if="menu.running && state.features.windowMoves" type="button" class="menu-row" @click="chooseDestination(menu)"><Monitor :size="18" /> {{ t('main.Move window to display') }}</button>
+        <button type="button" class="menu-row" @click="addToDeck(menu)"><SquarePlus :size="18" /> {{ t('main.Add to deck') }}</button>
+        <button v-if="menu.running" type="button" class="menu-row text-bad" @click="act(menu, 'quit')"><Power :size="18" /> {{ t('main.Quit') }}</button>
       </div>
     </Sheet>
   </div>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/lib/i18n'
 import { holdPointer, keyHaptic } from '@/lib/haptics'
 import { useHeldPointers } from '@/lib/heldPointers'
 import { keyDown, keyUp, tap } from '@/lib/input'
@@ -46,7 +47,7 @@ function onClick(code: number, event: MouseEvent) {
         class="key-btn relative grid touch-none place-items-center rounded-[9px] bg-key text-[14px] text-muted active:bg-key-down"
         :class="vertical ? 'min-h-0 flex-1' : 'w-12 shrink-0'"
         tabindex="0"
-        :aria-label="key.name"
+        :aria-label="t(key.name)"
         @pointerdown="down(key.code, $event)"
         @pointerup="up"
         @pointercancel="up"
@@ -61,7 +62,7 @@ function onClick(code: number, event: MouseEvent) {
       </label>
     </template>
     <div v-for="m in MOD_ORDER.slice(0, 4)" :key="m.mod" class="min-h-0 min-w-0 flex-1">
-      <ModKey :mod="m.mod" :code="m.code" :symbol="m.symbol" :label="m.name" />
+      <ModKey :mod="m.mod" :code="m.code" :symbol="m.symbol" :label="t(m.name)" />
     </div>
     <slot />
   </div>

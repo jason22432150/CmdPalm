@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/lib/i18n'
 import {
   FastForward, Lightbulb, LightbulbOff, Pause, Play, Rewind, SkipBack, SkipForward, Sun, SunDim, Volume1, Volume2, VolumeX,
 } from '@lucide/vue'
@@ -117,7 +118,7 @@ const extra = [
 <template>
   <div class="media no-scrollbar flex h-full flex-col items-center overflow-y-auto px-4 py-3">
     <div class="controls flex w-full max-w-md flex-1 flex-col justify-center gap-8">
-      <div class="transport flex items-center justify-center gap-6" role="group" aria-label="Playback">
+      <div class="transport flex items-center justify-center gap-6" role="group" :aria-label="t('main.Playback')">
         <button
           v-for="item in transport"
           :key="item.key"
@@ -127,7 +128,7 @@ const extra = [
             item.key === 'playPause' ? 'size-24 bg-text text-bg' : 'size-16 bg-surface-3 text-text',
             held === item.key && 'scale-95 opacity-80',
           ]"
-          :aria-label="item.label"
+          :aria-label="t('main.' + item.label)"
           @pointerdown="down(item.key, $event)"
           @pointerup="up(item.key, $event)"
           @pointercancel="up(item.key, $event)"
@@ -147,7 +148,7 @@ const extra = [
             type="button"
             class="grid size-11 shrink-0 place-items-center rounded-full"
             :class="muted ? 'bg-bad/15 text-bad' : 'bg-surface-3 text-text'"
-            :aria-label="muted ? 'Unmute' : 'Mute'"
+            :aria-label="muted ? t('main.Unmute') : t('main.Mute')"
             :aria-pressed="muted"
             @click="toggleMute"
           >
@@ -162,7 +163,7 @@ const extra = [
             step="0.01"
             :value="local"
             :style="{ '--fill': `${local * 100}%` }"
-            aria-label="Volume"
+            :aria-label="t('main.Volume')"
             :aria-valuetext="`${Math.round(local * 100)}%`"
             @pointerdown="dragging = true"
             @pointerup="dragging = false"
@@ -176,7 +177,7 @@ const extra = [
               :key="key"
               type="button"
               class="h-11 flex-1 touch-none rounded-xl bg-surface-3 text-[18px]"
-              :aria-label="key === 'volumeUp' ? 'Volume up' : 'Volume down'"
+              :aria-label="key === 'volumeUp' ? t('main.Volume up') : t('main.Volume down')"
               @pointerdown="down(key, $event)"
               @pointerup="up(key, $event)"
               @pointercancel="up(key, $event)"
@@ -197,7 +198,7 @@ const extra = [
           type="button"
           class="flex h-14 touch-none items-center gap-3 rounded-2xl border border-line px-4 text-left text-[14px] whitespace-nowrap transition-colors"
           :class="held === item.key ? 'bg-accent-soft text-accent' : 'bg-surface'"
-          :aria-label="item.name"
+          :aria-label="t('main.' + item.name)"
           @pointerdown="down(item.key, $event)"
           @pointerup="up(item.key, $event)"
           @pointercancel="up(item.key, $event)"
@@ -205,7 +206,7 @@ const extra = [
           @click="activate(item.key, $event)"
         >
           <component :is="item.icon" :size="19" class="shrink-0" :class="held !== item.key && 'text-muted'" />
-          {{ item.label }}
+          {{ t('main.' + item.label) }}
         </button>
       </div>
     </div>
